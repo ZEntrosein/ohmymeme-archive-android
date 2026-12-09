@@ -22,11 +22,15 @@ class IncomingImagesTest {
     private val provider = Uri.parse("content://${TestLibraryProvider.AUTHORITY}")
     private val image = Uri.parse("$provider/document/root%2Fqq-image.bin")
     private var previousSetup = false
+    private var previousUpdateCheck: Long? = null
     private var hash = ""
 
     @Before fun setup() {
         previousSetup = !StoragePaths.isFirstRun(context)
         StoragePaths.markSetupDone(context)
+        val updates = context.getSharedPreferences("update_check", 0)
+        previousUpdateCheck = if (updates.contains("last_check_ms")) updates.getLong("last_check_ms", 0) else null
+        UpdateChecker.markChecked(context)
         call("setup_image")
         hash = context.contentResolver.openInputStream(image)!!.use { FileUtils.sha256(it) }
         check(MemeDb.get(context).getByHash(hash) == null) { "Unexpected fixture in app database" }
@@ -39,6 +43,10 @@ class IncomingImagesTest {
             MemeDb.get(context).deleteMeme(it.id)
         }
         context.getSharedPreferences("ohmymeme_prefs", 0).edit().putBoolean("setup_done", previousSetup).commit()
+        context.getSharedPreferences("update_check", 0).edit().apply {
+            val previous = previousUpdateCheck
+            if (previous == null) remove("last_check_ms") else putLong("last_check_ms", previous)
+        }.commit()
         call("cleanup")
     }
 
