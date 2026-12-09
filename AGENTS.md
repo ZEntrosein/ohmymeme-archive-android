@@ -2,10 +2,11 @@
 
 ## Archive 分支约束
 
-- 当前阶段移植首批表情包详情，入口为卡片菜单，保留长按外部拖拽。文件名只读、分类标签属性/文本检索设置仍待移植。后续清单见 `ARCHIVE_ROADMAP.md`，不得宣称已完成类别、聊天记录或元数据 v2 兼容。
+- 当前已有详情编辑及 CD2/SAF 只读目录接入、电脑版元数据 v1/v2 合并。文件名只读、分类标签属性/文本检索设置仍待移植；类别路径仅展示，完整类别/标签属性/聊天记录在原始快照保留。后续清单见 `ARCHIVE_ROADMAP.md`，不得宣称已完成类别管理、聊天记录浏览/发送或完整双向同步。
 - CI 显式安装 platform-tools / SDK 36 / Build Tools 36.0.0；setup-android 默认的旧 tools 包已不可用，不能恢复默认 packages。Check 还验证 APK 的包名、显示名称及签名。
 - 初始代码 `d24096b` 的 Check `48305640294` 已通过（84 单测、Lint 无错误），Debug 产物已验证。尚无真机验证，也未配置正式签名 Secrets；不可宣称 Release 发布已验证。
 - 0.1.1 代码 `d66a73d` 的 Check `48314138598` 已通过：84 JVM 单测、8 API 35 集成测试、Lint 无错误、APK 导出/签名/截图校验；已人工查看截图，未做真机验证。后续仅文档提交无需重复运行同一套测试。
+- 0.1.2 代码 `0c103d4` 的 Check `48342854925` 已通过：89 JVM 单测、15 API 35 集成测试，Lint 无错误（143 警告），SAF 路径/零正文预读/只读保护与元数据合并均通过。生产 APK 不含测试提供方/样本，尚未真实 CD2 授权验证。
 - `origin` 为 `https://github.com/ZEntrosein/ohmymeme-archive-android.git`，`upstream` 为官方安卓仓库；不得向上游推送。基线 `f9a283aa1d55fd0735207d0ce80841a362c481dc`，开发分支 `main`。
 - 显示名称 `OhMyMeme Archive`、applicationId `com.zentrosein.ohmymeme.archive`、独立版本 `0.1.2`；namespace/源码包保留 `com.ohmymeme.app`，不批量改名，FileProvider/Shizuku authorities 跟随 applicationId。配置数据自然按独立包隔离，不能覆盖官方数据。
 - 更新源仅 `ZEntrosein/ohmymeme-archive-android`，不安装官方版本。GPL-3.0 和原始历史保留。
