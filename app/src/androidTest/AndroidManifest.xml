@@ -5,11 +5,6 @@
             android:name="com.ohmymeme.app.TestLibraryProvider"
             android:authorities="com.zentrosein.ohmymeme.archive.test.library"
             android:exported="true"
-            android:permission="android.permission.MANAGE_DOCUMENTS"
-            android:grantUriPermissions="true">
-            <intent-filter>
-                <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
-            </intent-filter>
-        </provider>
+            android:grantUriPermissions="true" />
     </application>
 </manifest>

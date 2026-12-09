@@ -109,7 +109,7 @@ Android/data/com.zentrosein.ohmymeme.archive/
 - `archive_media` 保存重映射 meme_id、root URI、安全相对路径和类别路径；Thumbnailer 优先查外部映射，ThumbLoader 预热跳过外部项，屏幕显示才按需取图片。元数据默认仅核对存在，不校验正文哈希，UI 必须明说；可选严格 SHA 下载校验。
 - `StorFile.readOnly()` 保护子项/列表/兄弟所有写入及删除，外部删除返回 false，手机仅删数据库记录。外部原件不入完整备份，URI 不可跨设备复用，恢复后需重新授权。不得对云盘写 probe/.nomedia/数据库。
 - fixture app/src/sharedTest/resources/archive_metadata_v2.json 为实际电脑版校验过的合成数据，不可换成用户真实导出。
-- androidTest 的 TestLibraryProvider 仅测试 APK 注册，受 MANAGE_DOCUMENTS 保护；SAF 测试授予目标应用读取树 URI，检查同名路径/零正文读取/不创建云盘文件。不可将测试 provider 注册到主 Manifest。
+- androidTest 的 TestLibraryProvider 仅测试 APK 注册，以 ContentProvider 实现文档查询协议；提供方自行创建/清理固定样本目录，测试只通过 URI 和统计调用访问，不跨 UID 读写私有目录。检查同名路径/零正文读取/不创建云盘文件，不测试真实授权。不可将测试 provider 注册到主 Manifest。
 
 ### Archive 表情包详情
 - `MemeDetailsActivity` 独立 Activity；菜单进入/返回刷新保留主列表视图与锚点。上一张/下一张沿当前本地列表快照浏览，不含未下载云行。

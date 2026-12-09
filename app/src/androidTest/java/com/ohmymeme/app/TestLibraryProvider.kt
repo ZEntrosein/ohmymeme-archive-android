@@ -1,37 +1,47 @@
 // Archive test fixture, ZEntrosein, 2026-12-09. GPL-3.0. Never included in the app APK.
 package com.ohmymeme.app
 
+import android.content.ContentProvider
+import android.content.ContentValues
 import android.database.Cursor
 import android.database.MatrixCursor
-import android.os.CancellationSignal
+import android.net.Uri
+import android.os.Bundle
 import android.os.ParcelFileDescriptor
+import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
-import android.provider.DocumentsContract.Root
-import android.provider.DocumentsProvider
 import java.io.File
 
-class TestLibraryProvider : DocumentsProvider() {
+class TestLibraryProvider : ContentProvider() {
     companion object { const val AUTHORITY = "com.zentrosein.ohmymeme.archive.test.library" }
     private val root get() = File(context!!.cacheDir, "saf-library")
     override fun onCreate() = true
+    private var reads = 0
+    override fun call(method: String, arg: String?, extras: Bundle?): Bundle {
+        check(root.canonicalPath.startsWith(context!!.cacheDir.canonicalPath + File.separator))
+        when (method) {
+            "setup" -> {
+                check(!root.exists())
+                File(root, "角色/爱丽丝/a.png").apply { parentFile!!.mkdirs(); writeText("selected image") }
+                File(root, "其他/a.png").apply { parentFile!!.mkdirs(); writeText("unrelated image") }
+                reads = 0
+            }
+            "cleanup" -> root.deleteRecursively()
+            "stats" -> Unit
+            else -> error("Unsupported test operation")
+        }
+        return Bundle().apply {
+            putInt("reads", reads)
+            putBoolean("selected_exists", File(root, "角色/爱丽丝/a.png").exists())
+            putString("unrelated", File(root, "其他/a.png").takeIf { it.exists() }?.readText())
+            putBoolean("unexpected_writes", listOf(".nomedia", ".ohmymeme_probe", "memes.db").any { File(root, it).exists() })
+        }
+    }
     private fun file(id: String): File {
         require(id == "root" || id.startsWith("root/"))
         val file = if (id == "root") root else File(root, id.removePrefix("root/"))
         require(file.canonicalPath == root.canonicalPath || file.canonicalPath.startsWith(root.canonicalPath + File.separator))
         return file
-    }
-    override fun queryRoots(projection: Array<out String>?): Cursor = MatrixCursor(projection ?: arrayOf(
-        Root.COLUMN_ROOT_ID, Root.COLUMN_DOCUMENT_ID, Root.COLUMN_TITLE, Root.COLUMN_FLAGS
-    )).apply {
-        newRow().apply {
-            for (column in columnNames) add(column, when (column) {
-                Root.COLUMN_ROOT_ID -> "fixture"
-                Root.COLUMN_DOCUMENT_ID -> "root"
-                Root.COLUMN_TITLE -> "Read-only test library"
-                Root.COLUMN_FLAGS -> Root.FLAG_SUPPORTS_IS_CHILD
-                else -> null
-            })
-        }
     }
     private fun cursor(projection: Array<out String>?) = MatrixCursor(projection ?: arrayOf(
         Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE,
@@ -51,17 +61,22 @@ class TestLibraryProvider : DocumentsProvider() {
             })
         }
     }
-    override fun queryDocument(documentId: String, projection: Array<out String>?): Cursor =
-        cursor(projection).also { add(it, file(documentId), documentId) }
-    override fun queryChildDocuments(parentDocumentId: String, projection: Array<out String>?, sortOrder: String?): Cursor =
-        cursor(projection).also { cursor ->
-            file(parentDocumentId).listFiles().orEmpty().forEach { add(cursor, it, "$parentDocumentId/${it.name}") }
+    override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?, sortOrder: String?): Cursor {
+        val id = DocumentsContract.getDocumentId(uri)
+        return cursor(projection).also { cursor ->
+            if (uri.lastPathSegment == "children") {
+                file(id).listFiles().orEmpty().forEach { add(cursor, it, "$id/${it.name}") }
+            } else add(cursor, file(id), id)
         }
-    override fun isChildDocument(parentDocumentId: String, documentId: String): Boolean =
-        file(documentId).canonicalPath.startsWith(file(parentDocumentId).canonicalPath + File.separator)
-    override fun openDocument(documentId: String, mode: String, signal: CancellationSignal?): ParcelFileDescriptor {
-        require(mode == "r") { "Fixture is read-only" }
-        File(root, "read-count").apply { writeText(((takeIf { exists() }?.readText()?.toInt() ?: 0) + 1).toString()) }
-        return ParcelFileDescriptor.open(file(documentId), ParcelFileDescriptor.MODE_READ_ONLY)
     }
+    override fun getType(uri: Uri): String =
+        if (file(DocumentsContract.getDocumentId(uri)).isDirectory) Document.MIME_TYPE_DIR else "image/png"
+    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+        require(mode == "r") { "Fixture is read-only" }
+        reads++
+        return ParcelFileDescriptor.open(file(DocumentsContract.getDocumentId(uri)), ParcelFileDescriptor.MODE_READ_ONLY)
+    }
+    override fun insert(uri: Uri, values: ContentValues?): Uri = error("Read-only fixture")
+    override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int = error("Read-only fixture")
+    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = error("Read-only fixture")
 }
