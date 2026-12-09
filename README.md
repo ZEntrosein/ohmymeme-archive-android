@@ -22,11 +22,13 @@
 - 安装名称：**OhMyMeme Archive**；独立包名：`com.zentrosein.ohmymeme.archive`，可与官方版共存，各自保留数据。
 - 开发版本：`0.1.4`；基于上游 `dev` 的 `f9a283aa1d55fd0735207d0ce80841a362c481dc`（上游版本 0.7.0）。
 - 下载安装版 APK：本仓库 **Actions → Check → 最近成功的 main 运行 → Artifacts → OhMyMeme-Archive-Android-release**。这是使用本分支固定签名的 Release 安装包；功能仍处于开发阶段。
-- 本地构建：安装 JDK 17+ 和 Android SDK 36 后运行 `gradlew.bat :app:assembleDebug`，无需官方私有签名。详见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+- 本地开发：安装 JDK 17+ 和 Android SDK 36 后用 `gradlew.bat :app:assembleDebug` 调试；日常安装版用固定密钥构建 `:app:assembleRelease`。详见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 - 从 0.1.4 起，日常安装包固定使用本分支独立签名，CI 校验证书指纹。Debug 只用于开发/测试，不作为更新渠道。密钥已私下备份并配置仓库 Secrets，见 [keystore/README.md](keystore/README.md)。
 - 后续任务及电脑版数据兼容边界见 [ARCHIVE_ROADMAP.md](ARCHIVE_ROADMAP.md)。
 
-0.1.3 验证（2026-12-10）：[Check 构建](https://github.com/ZEntrosein/ohmymeme-archive-android/actions/runs/48351588173) 对提交 `79bd19e` 完成 APK 打包、89 项单元测试、17 项 Android 15 集成测试和 Lint（无错误，143 条警告）。目录复用测试中 800 次文件匹配仅触发 3 次目录查询、0 次逐项查询和 0 次正文读取；还覆盖目录刷新与加载中列表保护。元数据合并、只读保护、APK 签名和导出校验也通过。测试提供方和样本不在安装包中；真实 CD2 网络耗时仍待设备确认，正式发布签名尚未配置。
+0.1.4 验证（2026-12-10）：[Check 构建](https://github.com/ZEntrosein/ohmymeme-archive-android/actions/runs/48356875705) 对提交 `f9431b9` 完成 89 项单元测试、17 项 Android 15 集成测试和 Lint（无错误，143 条警告），构建固定签名 Release 包并验证公开证书指纹。在模拟器实际执行覆盖安装后，原有应用数据标记仍保留。测试组件和密钥不在安装包中；真实手机/CD2 网络体验仍需设备确认。
+
+0.1.3 的目录复用测试也继续保留：800 次文件匹配仅查询 3 个目录、0 次逐项查询和 0 次正文读取，覆盖目录刷新与加载中列表保护。
 
 ## Archive 新增功能
 
@@ -104,7 +106,7 @@
 ./gradlew :app:compileDebugKotlin   # 仅编译（快速验证）
 ```
 
-开发产物：`app/build/outputs/apk/debug/OhMyMeme-Archive-Android-{版本}-debug.apk`；配置独立签名后的正式产物在 `release/` 目录。
+调试产物：`app/build/outputs/apk/debug/OhMyMeme-Archive-Android-{版本}-debug.apk`；固定签名安装版：`app/build/outputs/apk/release/OhMyMeme-Archive-Android-{版本}-release.apk`。
 
 构建同时保留 Android Studio 使用的标准 APK，另导出 Archive 命名的安装包；重复构建不会把旧版本误当作新产物。
 

@@ -8,9 +8,11 @@
 - 0.1.1 代码 `d66a73d` 的 Check `48314138598` 已通过：84 JVM 单测、8 API 35 集成测试、Lint 无错误、APK 导出/签名/截图校验；已人工查看截图，未做真机验证。后续仅文档提交无需重复运行同一套测试。
 - 0.1.2 代码 `0c103d4` 的 Check `48342854925` 已通过：89 JVM 单测、15 API 35 集成测试，Lint 无错误（143 警告），SAF 路径/零正文预读/只读保护与元数据合并均通过。生产 APK 不含测试提供方/样本，尚未真实 CD2 授权验证。
 - 0.1.3 代码 `79bd19e` 的 Check `48351588173` 全通过：89 JVM 单测、17 API 35 集成测试，Lint 无错误（143 警告）；800 次文件匹配为 3 次目录查询、0 逐项/正文查询，EXTRA_LOADING 保护通过。仅文档变动无需重复跑同一检查，勿将计数结果描述成真实 CD2 耗时倍数。
+- 0.1.4 代码 `f9431b9` 的 Check `48356875705` 全通过：89 单测、17 Android 测试、Lint 无错误（143 警告），固定证书与公开指纹一致，Release 模拟器覆盖安装后数据标记保留。旧 Debug 仍须一次卸载迁移，不能宣称已覆盖它。
 - `origin` 为 `https://github.com/ZEntrosein/ohmymeme-archive-android.git`，`upstream` 为官方安卓仓库；不得向上游推送。基线 `f9a283aa1d55fd0735207d0ce80841a362c481dc`，开发分支 `main`。
 - 显示名称 `OhMyMeme Archive`、applicationId `com.zentrosein.ohmymeme.archive`、独立版本 `0.1.4`；namespace/源码包保留 `com.ohmymeme.app`，不批量改名，FileProvider/Shizuku authorities 跟随 applicationId。配置数据自然按独立包隔离，不能覆盖官方数据。
 - 0.1.4 起日常分发必须为固定签名 Release，Check 不上传临时 Debug 包。固定私钥已备份到维护者本机 `%USERPROFILE%\.android\ohmymeme-archive-signing`，四个 SIGNING_* Secrets 已配置；绝不公开/打印私钥密码，也不可因缺失密钥自动重建。公开指纹见 keystore/release-certificate.sha256，三个构建入口都必须校验。
+- 以后的版本升级必须同时递增 appVersionName 与 versionCode，不能只改显示版本号；始终沿用现有固定签名。
 - 签名 Secrets 仅 main push 的签名 job 或 main 手动 Release/Build 使用，不运行 pull_request_target，不把密钥交给 PR/非 main 代码。临时密钥放 RUNNER_TEMP 并清理，不上传 artifacts。Debug 保留开发用途，不能推荐给日常用户更新。
 - 旧 Debug 私钥未保存，无法覆盖迁移。用户本轮明确无须保留旧数据，可一次卸载再装固定版；对其他已有数据用户须先备份，不能自动卸载。升级测试只运行 adb -e 且验证 qemu，不得操作真实手机。
 - 更新源仅 `ZEntrosein/ohmymeme-archive-android`，不安装官方版本。GPL-3.0 和原始历史保留。

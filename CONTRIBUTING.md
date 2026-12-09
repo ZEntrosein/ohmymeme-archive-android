@@ -116,6 +116,7 @@ Android/data/com.zentrosein.ohmymeme.archive/
 ## 测试
 
 - 0.1.4：`scripts/verify-release-apk.sh` 固定验证单一签名证书、正确包名与非 debuggable；`scripts/check-apk-upgrade.sh` 必须显式选择模拟器并验证 qemu 标志，先移除模拟器内临时测试安装，再装固定签名 APK、创建数据标记、执行 `adb install -r` 并验证标记仍在。不得在真实手机运行该测试或自动卸载旧应用。
+- 验证完成：`f9431b9` 的 [Check](https://github.com/ZEntrosein/ohmymeme-archive-android/actions/runs/48356875705) 全部成功；固定证书与仓库指纹一致，Release 覆盖安装成功且数据标记保留，89 单测/17 Android 测试通过，Lint 无错误（143 警告）。这不表示能覆盖此前丢失私钥的临时 Debug 安装。
 
 - 0.1.3：`ExternalLibrary.Resolver` 通过一次 ContentResolver 查询取得目录的 document_id/display_name/mime_type，按父目录 ID 缓存成功列表和缺失结果；每次导入创建独立实例。不可在匹配循环中恢复 DocumentFile.findFile / exists / isDirectory 查询。文档句柄通过 `StorFile.safDocument` 构建，仍只读。
 - `ExternalLibrarySafTest` 记录提供方的目录查询、单项查询和正文读取次数，覆盖 800 次文件匹配仅列举 3 个祖先目录、缺失缓存、文件不能作为中间目录、下次导入刷新；另验证 EXTRA_LOADING 不入缓存、不提交元数据。进度核对/合并各以图片总数为分母。
