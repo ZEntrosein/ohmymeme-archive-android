@@ -7,7 +7,7 @@
 - 初始代码 `d24096b` 的 Check `48305640294` 已通过（84 单测、Lint 无错误），Debug 产物已验证。尚无真机验证，也未配置正式签名 Secrets；不可宣称 Release 发布已验证。
 - 0.1.1 代码 `d66a73d` 的 Check `48314138598` 已通过：84 JVM 单测、8 API 35 集成测试、Lint 无错误、APK 导出/签名/截图校验；已人工查看截图，未做真机验证。后续仅文档提交无需重复运行同一套测试。
 - `origin` 为 `https://github.com/ZEntrosein/ohmymeme-archive-android.git`，`upstream` 为官方安卓仓库；不得向上游推送。基线 `f9a283aa1d55fd0735207d0ce80841a362c481dc`，开发分支 `main`。
-- 显示名称 `OhMyMeme Archive`、applicationId `com.zentrosein.ohmymeme.archive`、独立版本 `0.1.1`；namespace/源码包保留 `com.ohmymeme.app`，不批量改名，FileProvider/Shizuku authorities 跟随 applicationId。配置数据自然按独立包隔离，不能覆盖官方数据。
+- 显示名称 `OhMyMeme Archive`、applicationId `com.zentrosein.ohmymeme.archive`、独立版本 `0.1.2`；namespace/源码包保留 `com.ohmymeme.app`，不批量改名，FileProvider/Shizuku authorities 跟随 applicationId。配置数据自然按独立包隔离，不能覆盖官方数据。
 - 更新源仅 `ZEntrosein/ohmymeme-archive-android`，不安装官方版本。GPL-3.0 和原始历史保留。
 - README 须醒目标明非官方二次开发、直接上游与贡献者、修改内容及日期，分别说明已有功能和计划；保留 LICENSE 和已有版权/第三方许可声明。分发 APK 时提供匹配源码与构建脚本，不暗示上游背书。
 - 电脑版扩展事实来源为 `../ohmymeme-notion/src/database.py`、`backup.py`、`category_storage.py`、`onebot.py`，本地可能领先远端。下文旧版“桌面一致”指官方基础协议，扩展未自动兼容。
@@ -101,6 +101,14 @@ Android/data/com.zentrosein.ohmymeme.archive/
   - 转移数据只拷贝 `cache`/`thumbnails` 两个子目录（绝不拷贝 memes.db），成功后删除源子树
 
 ## 关键实现细节
+
+### Archive CD2/元数据接入
+- `LibraryConnectionUi` 必须在 SettingsActivity STARTED 前注册目录/文档结果。独立只读来源，不共用 SQLite；接入时 `useLocalMediaStorage` 仅清旧 data_tree，不删除/移动旧媒体或释放仍需用的授权，dataDir/DB 不变。
+- `MetadataDocument` 固定对照电脑版 METADATA_COLUMNS，v1 补 updated_at；限制 32 MiB/10 万行、树深度100、拒绝危险路径/无效关联与循环。safePath 同时用于实际 SAF 逐级定位，不递归猜测同名文件。
+- `MetadataMerger` 所有目录/可选SHA读取在写事务外，所有数据库更新单事务；按哈希匹配，冲突不覆盖。保留非空本机描述与标题，关系追加，不重排现有项/组成员，新项按来源 sort_order/updated_at/id 排序追加。隐藏祖先组成员跳过，未开发功能的完整来源保存到 archive_metadata（root+digest 去重），不丢聊天记录原始数据，不宣称已可浏览/发送。
+- `archive_media` 保存重映射 meme_id、root URI、安全相对路径和类别路径；Thumbnailer 优先查外部映射，ThumbLoader 预热跳过外部项，屏幕显示才按需取图片。元数据默认仅核对存在，不校验正文哈希，UI 必须明说；可选严格 SHA 下载校验。
+- `StorFile.readOnly()` 保护子项/列表/兄弟所有写入及删除，外部删除返回 false，手机仅删数据库记录。外部原件不入完整备份，URI 不可跨设备复用，恢复后需重新授权。不得对云盘写 probe/.nomedia/数据库。
+- fixture app/src/sharedTest/resources/archive_metadata_v2.json 为实际电脑版校验过的合成数据，不可换成用户真实导出。
 
 ### Archive 表情包详情
 - `MemeDetailsActivity` 独立 Activity；菜单进入/返回刷新保留主列表视图与锚点。上一张/下一张沿当前本地列表快照浏览，不含未下载云行。

@@ -216,7 +216,7 @@ object ThumbLoader {
                 var attempted = 0
                 for (m in memes) {
                     if (Thread.currentThread().isInterrupted) break
-                    if (m.cloud || m.id <= 0) continue
+                    if (m.cloud || m.id <= 0 || MemeDb.get(context).externalMedia(m.filename) != null) continue
                     val name = Thumbnailer.thumbFileName(m)
                     if (name in existing) continue
                     if (attempted >= WARM_UP_MAX) break

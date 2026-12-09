@@ -215,6 +215,7 @@ object Thumbnailer {
     }
 
     fun findMemeFile(context: Context, filename: String): StorFile? {
+        ExternalLibrary.find(context, filename)?.let { return it }
         val cacheDir = StoragePaths.cacheDir(context)
         val rootKey = cacheDir.toString()
         val direct = cacheDir.child(filename)

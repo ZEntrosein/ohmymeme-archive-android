@@ -200,6 +200,8 @@ class MemeDb(context: Context, database: SQLiteDatabase? = null) {
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_memes_name ON memes(filename)")
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_recent_uses_at ON recent_uses(used_at)")
         migrateColumns()
+        db.execSQL("CREATE TABLE IF NOT EXISTS archive_media (meme_id INTEGER PRIMARY KEY REFERENCES memes(id) ON DELETE CASCADE, root_uri TEXT NOT NULL, relative_path TEXT NOT NULL, category_path TEXT NOT NULL)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS archive_metadata (root_uri TEXT NOT NULL, digest TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(root_uri,digest))")
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_memes_stego ON memes(stego_of_hash)")
     }
 
@@ -247,6 +249,20 @@ class MemeDb(context: Context, database: SQLiteDatabase? = null) {
         ).use { cur -> buildSet { while (cur.moveToNext()) add(cur.getLong(0)) } }
         return MemeDetails(meme, text[0], text[1], text[2], text[3], getMemeTags(memeId), collections)
     }
+
+    fun externalMedia(filename: String): Pair<String, String>? = db.rawQuery(
+        "SELECT a.root_uri,a.relative_path FROM archive_media a JOIN memes m ON m.id=a.meme_id WHERE m.filename=?",
+        arrayOf(filename)
+    ).use { if (it.moveToFirst()) it.getString(0) to it.getString(1) else null }
+
+    fun externalCategory(memeId: Long): String = db.rawQuery(
+        "SELECT category_path FROM archive_media WHERE meme_id=?", arrayOf(memeId.toString())
+    ).use { if (it.moveToFirst()) it.getString(0) else "" }
+
+    fun mergeMetadata(document: MetadataDocument, root: String, overwrite: Boolean,
+                      available: (org.json.JSONObject, String) -> Boolean,
+                      progress: (Int, Int) -> Unit = { _, _ -> }): MetadataResult =
+        MetadataMerger(db).merge(document, root, overwrite, available, progress)
 
     fun saveMemeDetails(memeId: Long, draft: MemeDetailsDraft): MemeDetails {
         require(draft.title.isNotBlank()) { "标题不能为空" }

@@ -86,12 +86,17 @@ class MemeDetailsActivity : AppCompatActivity() {
                 val loaded = checkNotNull(db.getMemeDetails(ids[position])) { getString(R.string.details_missing) }
                 val tags = db.getAllTags()
                 val labels = buildCollectionLabels(db.getCollections())
+                val category = db.externalCategory(loaded.meme.id)
                 runOnUiThread {
                     if (isDestroyed || ticket != generation) return@runOnUiThread
                     details = loaded
                     allTags = tags
                     collectionLabels = labels
                     bind(loaded)
+                    findViewById<TextView>(R.id.details_source_category).apply {
+                        text = getString(R.string.library_category, category)
+                        visibility = if (category.isEmpty()) View.GONE else View.VISIBLE
+                    }
                     if (restored?.getBoolean("has_draft") == true) {
                         titleInput.setText(restored.getString("draft_title"))
                         descriptionInput.setText(restored.getString("draft_description"))

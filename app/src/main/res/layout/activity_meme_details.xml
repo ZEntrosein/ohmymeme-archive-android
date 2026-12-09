@@ -92,6 +92,7 @@
                 android:singleLine="true" />
 
             <TextView style="@style/ArchiveDetailsLabel" android:text="@string/details_filename_label" />
+            <TextView android:id="@+id/details_source_category" style="@style/ArchiveDetailsInfo" android:visibility="gone" />
             <TextView
                 android:id="@+id/details_filename"
                 style="@style/ArchiveDetailsInfo"

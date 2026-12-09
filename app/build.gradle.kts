@@ -1,6 +1,6 @@
 import java.util.Properties
 
-val appVersionName = "0.1.1"
+val appVersionName = "0.1.2"
 
 val keystoreProps = Properties().apply {
     val f = rootProject.file("keystore.properties")
@@ -18,6 +18,8 @@ plugins {
 
 android {
     namespace = "com.ohmymeme.app"
+    sourceSets.getByName("test").resources.srcDir("src/sharedTest/resources")
+    sourceSets.getByName("androidTest").assets.srcDir("src/sharedTest/resources")
     compileSdk {
         version = release(36)
     }
@@ -35,7 +37,7 @@ android {
         applicationId = "com.zentrosein.ohmymeme.archive"
         minSdk = 28
         targetSdk = 36
-        versionCode = 2
+        versionCode = 3
         versionName = appVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

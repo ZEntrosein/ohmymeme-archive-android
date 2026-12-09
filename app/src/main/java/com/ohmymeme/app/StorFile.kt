@@ -16,9 +16,12 @@ import java.io.OutputStream
 class StorFile private constructor(
     private val ctx: Context,
     private val file: File?,
-    private val doc: DocumentFile?
+    private val doc: DocumentFile?,
+    private val readOnly: Boolean = false
 ) {
     val realFile: File? get() = file
+
+    fun readOnly(): StorFile = StorFile(ctx, file, doc, true)
 
     val uri: Uri? get() = doc?.uri
 
@@ -51,12 +54,13 @@ class StorFile private constructor(
 
     /** 子项（可能不存在，需先检查 [exists]） */
     fun child(name: String): StorFile {
-        return if (file != null) StorFile(ctx, File(file, name), null)
-        else StorFile(ctx, null, doc?.findFile(name))
+        return if (file != null) StorFile(ctx, File(file, name), null, readOnly)
+        else StorFile(ctx, null, doc?.findFile(name), readOnly)
     }
 
     /** 子目录，不存在则创建 */
     fun childOrCreateDir(name: String): StorFile {
+        check(!readOnly) { "外部媒体目录只读" }
         return if (file != null) {
             val f = File(file, name)
             f.mkdirs()
@@ -74,6 +78,7 @@ class StorFile private constructor(
 
     /** 创建文件（已存在则复用），用于写入新缓存/缩略图 */
     fun createFile(name: String, mime: String): StorFile {
+        check(!readOnly) { "外部媒体目录只读" }
         return if (file != null) {
             val f = File(file, name)
             f.parentFile?.mkdirs()
@@ -86,8 +91,8 @@ class StorFile private constructor(
     }
 
     fun listFiles(): List<StorFile> {
-        return if (file != null) (file.listFiles() ?: emptyArray()).map { StorFile(ctx, it, null) }
-        else (doc?.listFiles() ?: emptyArray()).map { StorFile(ctx, null, it) }
+        return if (file != null) (file.listFiles() ?: emptyArray()).map { StorFile(ctx, it, null, readOnly) }
+        else (doc?.listFiles() ?: emptyArray()).map { StorFile(ctx, null, it, readOnly) }
     }
 
     /** 递归列出全部文件（不含目录），跳过名为 thumbnails 的目录 */
@@ -109,10 +114,10 @@ class StorFile private constructor(
     fun sibling(name: String): StorFile {
         return if (file != null) {
             val parent = file.parentFile
-            StorFile(ctx, if (parent != null) File(parent, name) else null, null)
+            StorFile(ctx, if (parent != null) File(parent, name) else null, null, readOnly)
         } else {
             val parent = doc?.parentFile
-            StorFile(ctx, null, parent?.findFile(name))
+            StorFile(ctx, null, parent?.findFile(name), readOnly)
         }
     }
 
@@ -122,6 +127,7 @@ class StorFile private constructor(
 
     /** 输出流（SAF 模式用 "wt" 截断覆盖） */
     fun openOutputStream(): OutputStream {
+        check(!readOnly) { "外部媒体目录只读" }
         return if (file != null) file.outputStream()
         else resolver.openOutputStream(doc!!.uri, "wt")!!
     }
@@ -137,6 +143,7 @@ class StorFile private constructor(
      * SAF 无跨文档原子替换语义，退化为截断覆盖（同进程内由 Thumbnailer 按键串行化）。
      */
     fun writeBytesAtomic(bytes: ByteArray) {
+        check(!readOnly) { "外部媒体目录只读" }
         val target = file
         if (target == null) {
             writeBytes(bytes)
@@ -155,7 +162,7 @@ class StorFile private constructor(
         }
     }
 
-    fun delete(): Boolean = file?.delete() ?: (doc?.delete() ?: false)
+    fun delete(): Boolean = if (readOnly) false else file?.delete() ?: (doc?.delete() ?: false)
 
     fun copyTo(dest: File) {
         dest.parentFile?.mkdirs()

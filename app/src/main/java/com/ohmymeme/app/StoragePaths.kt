@@ -133,6 +133,15 @@ object StoragePaths {
 
     fun useSaf(context: Context): Boolean = dataTreeUri(context) != null
 
+    fun useLocalMediaStorage(context: Context) {
+        check(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY_DATA_TREE).commit())
+        synchronized(this) {
+            treeCache = null
+            treeLoaded = true
+            invalidateDirCache()
+        }
+    }
+
     fun setDataTree(context: Context, uri: Uri) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putString(KEY_DATA_TREE, uri.toString()).apply()

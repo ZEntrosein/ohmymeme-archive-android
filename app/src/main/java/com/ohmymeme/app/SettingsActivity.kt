@@ -29,6 +29,11 @@ import java.io.File
 import java.io.InputStreamReader
 
 class SettingsActivity : AppCompatActivity() {
+    private val libraryConnection = LibraryConnectionUi(this) {
+        setResult(RESULT_OK)
+        refreshStorageUi()
+        updateGallerySwitch()
+    }
 
     private val TAG = "OhMyMeme/SettingsActivity"
     private var suppressManifestGuard = false
@@ -49,6 +54,7 @@ class SettingsActivity : AppCompatActivity() {
         setupExportLogs()
         setupBackup()
         setupStorage()
+        libraryConnection.bind()
         setupLan()
         setupQuickSettings()
     }
@@ -86,6 +92,7 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        libraryConnection.close()
         lanConnection?.close()
         lanConnection = null
         super.onDestroy()
