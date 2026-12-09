@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Archive modifications, ZEntrosein, 2026-12-09. GPL-3.0. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="16dp"
+        android:text="@string/details_heading"
+        android:textColor="@color/fg"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <ProgressBar
+        android:id="@+id/details_progress"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="3dp"
+        android:indeterminate="true" />
+
+    <ScrollView
+        android:id="@+id/details_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:descendantFocusability="beforeDescendants"
+            android:focusableInTouchMode="true"
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingBottom="16dp">
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="280dp"
+                android:background="@color/surface">
+                <ImageView
+                    android:id="@+id/details_preview"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="@string/details_preview"
+                    android:scaleType="fitCenter" />
+                <TextView
+                    android:id="@+id/details_preview_error"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:text="@string/details_preview_error"
+                    android:textColor="@color/muted"
+                    android:visibility="gone" />
+            </FrameLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <Button
+                    android:id="@+id/details_previous"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/details_previous" />
+                <TextView
+                    android:id="@+id/details_position"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:textColor="@color/muted" />
+                <Button
+                    android:id="@+id/details_next"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/details_next" />
+            </LinearLayout>
+
+            <TextView style="@style/ArchiveDetailsLabel" android:labelFor="@id/details_title" android:text="@string/details_title_label" />
+            <EditText
+                android:id="@+id/details_title"
+                style="@style/ArchiveDetailsInput"
+                android:imeOptions="actionNext"
+                android:inputType="textCapSentences"
+                android:singleLine="true" />
+
+            <TextView style="@style/ArchiveDetailsLabel" android:text="@string/details_filename_label" />
+            <TextView
+                android:id="@+id/details_filename"
+                style="@style/ArchiveDetailsInfo"
+                android:textIsSelectable="true" />
+            <TextView
+                android:id="@+id/details_file_info"
+                style="@style/ArchiveDetailsInfo"
+                android:textIsSelectable="true" />
+
+            <TextView style="@style/ArchiveDetailsLabel" android:labelFor="@id/details_description" android:text="@string/details_description_label" />
+            <EditText
+                android:id="@+id/details_description"
+                style="@style/ArchiveDetailsInput"
+                android:gravity="top|start"
+                android:inputType="textMultiLine|textCapSentences"
+                android:minLines="3" />
+
+            <TextView style="@style/ArchiveDetailsLabel" android:labelFor="@id/details_text" android:text="@string/details_text_label" />
+            <EditText
+                android:id="@+id/details_text"
+                style="@style/ArchiveDetailsInput"
+                android:gravity="top|start"
+                android:inputType="textMultiLine"
+                android:minLines="3" />
+
+            <TextView android:id="@+id/details_ai_text" style="@style/ArchiveDetailsInfo" android:textIsSelectable="true" android:visibility="gone" />
+
+            <TextView style="@style/ArchiveDetailsLabel" android:text="@string/details_tags_label" />
+            <Button android:id="@+id/details_tags" style="@style/ArchiveDetailsChoice" android:text="@string/details_choose_tags" />
+
+            <TextView style="@style/ArchiveDetailsLabel" android:text="@string/details_collections_label" />
+            <Button android:id="@+id/details_collections" style="@style/ArchiveDetailsChoice" android:text="@string/details_choose_collections" />
+        </LinearLayout>
+    </ScrollView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/surface"
+        android:gravity="end|center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="4dp">
+        <Button
+            android:id="@+id/details_close"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/close" />
+        <Button
+            android:id="@+id/details_save"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:text="@string/details_save" />
+    </LinearLayout>
+</LinearLayout>

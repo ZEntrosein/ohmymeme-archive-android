@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Archive modifications, ZEntrosein, 2026-12-09. GPL-3.0. -->
+<resources>
+    <string name="ctx_details">查看表情包详情</string>
+    <string name="details_heading">表情包详情</string>
+    <string name="details_preview">完整比例预览</string>
+    <string name="details_preview_error">无法读取图片，仍可查看和编辑信息</string>
+    <string name="details_previous">上一张</string>
+    <string name="details_next">下一张</string>
+    <string name="details_position">%1$d / %2$d</string>
+    <string name="details_title_label">标题</string>
+    <string name="details_filename_label">存储文件名（只读）</string>
+    <string name="details_description_label">图片描述</string>
+    <string name="details_text_label">图片文字</string>
+    <string name="details_tags_label">标签</string>
+    <string name="details_collections_label">分组</string>
+    <string name="details_choose_tags">选择或添加标签</string>
+    <string name="details_choose_collections">选择分组（可多选）</string>
+    <string name="details_deleted_collection">已删除的分组</string>
+    <string name="details_file_info">尺寸：%1$d × %2$d px\n大小：%3$s\n格式：%4$s\n导入时间：%5$s\n修改时间：%6$s</string>
+    <string name="details_ai_info">原 AI 描述：%1$s\n原 AI 图片文字：%2$s</string>
+    <string name="details_save">保存更改</string>
+    <string name="details_saved">表情包信息已保存</string>
+    <string name="details_save_failed">保存失败：%1$s</string>
+    <string name="details_load_failed">无法加载表情包详情</string>
+    <string name="details_missing">表情包不存在，请返回刷新</string>
+    <string name="details_unsaved_title">有尚未保存的更改</string>
+    <string name="details_unsaved_message">是否先保存当前表情包的修改？</string>
+    <string name="details_discard">放弃更改</string>
+    <string name="details_search_tags">搜索标签或输入新标签</string>
+    <string name="details_search_collections">搜索分组名称或路径</string>
+    <string name="details_add_tag">添加输入的标签</string>
+    <string name="details_selected_count">已选 %1$d 项</string>
+</resources>

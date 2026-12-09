@@ -1,3 +1,4 @@
+// Archive modifications, ZEntrosein, 2026-12-09. Licensed under GPL-3.0.
 package com.ohmymeme.app
 
 import android.content.ContentValues
@@ -67,7 +68,7 @@ object NameSorter {
     }
 }
 
-class MemeDb(context: Context) {
+class MemeDb(context: Context, database: SQLiteDatabase? = null) {
 
     private val db: SQLiteDatabase
 
@@ -115,7 +116,7 @@ class MemeDb(context: Context) {
     }
 
     init {
-        db = try {
+        db = database ?: try {
             SQLiteDatabase.openDatabase(
                 StoragePaths.dbPath(context).absolutePath,
                 null,
@@ -221,6 +222,61 @@ class MemeDb(context: Context) {
             } catch (e: Exception) {
                 // 列已存在
             }
+        }
+        val columns = db.rawQuery("PRAGMA table_info(memes)", null).use { cursor ->
+            buildSet {
+                while (cursor.moveToNext()) add(cursor.getString(cursor.getColumnIndexOrThrow("name")))
+            }
+        }
+        for (column in listOf("ai_description", "ai_ocr_text", "manual_description", "manual_ocr_text")) {
+            if (column !in columns) db.execSQL("ALTER TABLE memes ADD COLUMN $column TEXT NOT NULL DEFAULT ''")
+        }
+    }
+
+    fun getMemeDetails(memeId: Long): MemeDetails? {
+        val meme = getById(memeId) ?: return null
+        val text = db.rawQuery(
+            "SELECT manual_description, manual_ocr_text, ai_description, ai_ocr_text FROM memes WHERE id=?",
+            arrayOf(memeId.toString())
+        ).use { cur ->
+            if (!cur.moveToFirst()) return null
+            List(4) { cur.getString(it).orEmpty() }
+        }
+        val collections = db.rawQuery(
+            "SELECT collection_id FROM meme_collections WHERE meme_id=?", arrayOf(memeId.toString())
+        ).use { cur -> buildSet { while (cur.moveToNext()) add(cur.getLong(0)) } }
+        return MemeDetails(meme, text[0], text[1], text[2], text[3], getMemeTags(memeId), collections)
+    }
+
+    fun saveMemeDetails(memeId: Long, draft: MemeDetailsDraft): MemeDetails {
+        require(draft.title.isNotBlank()) { "标题不能为空" }
+        db.beginTransaction()
+        try {
+            checkNotNull(getById(memeId)) { "表情包已被删除，请返回列表刷新" }
+            for (id in draft.collectionIds) {
+                val exists = db.rawQuery("SELECT 1 FROM collections WHERE id=?", arrayOf(id.toString()))
+                    .use { it.moveToFirst() }
+                check(exists) { "所选分组已被删除，请重新打开详情" }
+            }
+            db.execSQL(
+                "UPDATE memes SET original_name=?, manual_description=?, manual_ocr_text=?, " +
+                    "updated_at=datetime('now','localtime') WHERE id=?",
+                arrayOf(draft.title.trim(), draft.description, draft.imageText, memeId)
+            )
+            setMemeTags(memeId, draft.tags.toList())
+            val previous = getMemeDetails(memeId)!!.collectionIds
+            (previous - draft.collectionIds).forEach { removeFromCollection(memeId, it) }
+            (draft.collectionIds - previous).forEach { id ->
+                db.insertOrThrow("meme_collections", null, ContentValues().apply {
+                    put("meme_id", memeId)
+                    put("collection_id", id)
+                })
+            }
+            val result = checkNotNull(getMemeDetails(memeId))
+            db.setTransactionSuccessful()
+            return result
+        } finally {
+            db.endTransaction()
         }
     }
 
@@ -534,10 +590,10 @@ class MemeDb(context: Context) {
             orderBy = "ORDER BY (" +
                 "SELECT mc.sort_order FROM meme_collections mc " +
                 "WHERE mc.meme_id = m.id AND mc.collection_id = ?" +
-                ") ASC, m.updated_at DESC"
+                ") ASC, m.created_at DESC, m.id ASC"
             params.add(collectionId.toString())
         } else {
-            orderBy = "ORDER BY m.sort_order ASC, m.updated_at DESC"
+            orderBy = "ORDER BY m.sort_order ASC, m.created_at DESC, m.id ASC"
         }
         val sql = "SELECT m.* FROM memes m WHERE " + where.joinToString(" AND ") +
             " $orderBy LIMIT ? OFFSET ?"
@@ -621,7 +677,7 @@ class MemeDb(context: Context) {
     fun getAll(offset: Int = 0, limit: Int = 100): List<Meme> {
         val result = mutableListOf<Meme>()
         db.rawQuery(
-            "SELECT * FROM memes ORDER BY sort_order ASC, updated_at DESC LIMIT ? OFFSET ?",
+            "SELECT * FROM memes ORDER BY sort_order ASC, created_at DESC, id ASC LIMIT ? OFFSET ?",
             arrayOf(limit.toString(), offset.toString())
         ).use { result.addAll(cursorToMemes(it)) }
         return result

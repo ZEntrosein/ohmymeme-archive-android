@@ -2,11 +2,11 @@
 
 ## Archive 分支约束
 
-- 当前阶段仅准备仓库、独立安装和构建；当前业务功能继承官方安卓端。后续清单见 `ARCHIVE_ROADMAP.md`，不得宣称已完成类别、聊天记录或元数据 v2 兼容。
+- 当前阶段移植首批表情包详情，入口为卡片菜单，保留长按外部拖拽。文件名只读、分类标签属性/文本检索设置仍待移植。后续清单见 `ARCHIVE_ROADMAP.md`，不得宣称已完成类别、聊天记录或元数据 v2 兼容。
 - CI 显式安装 platform-tools / SDK 36 / Build Tools 36.0.0；setup-android 默认的旧 tools 包已不可用，不能恢复默认 packages。Check 还验证 APK 的包名、显示名称及签名。
 - 初始代码 `d24096b` 的 Check `48305640294` 已通过（84 单测、Lint 无错误），Debug 产物已验证。尚无真机验证，也未配置正式签名 Secrets；不可宣称 Release 发布已验证。
 - `origin` 为 `https://github.com/ZEntrosein/ohmymeme-archive-android.git`，`upstream` 为官方安卓仓库；不得向上游推送。基线 `f9a283aa1d55fd0735207d0ce80841a362c481dc`，开发分支 `main`。
-- 显示名称 `OhMyMeme Archive`、applicationId `com.zentrosein.ohmymeme.archive`、独立版本 `0.1.0`；namespace/源码包保留 `com.ohmymeme.app`，不批量改名，FileProvider/Shizuku authorities 跟随 applicationId。配置数据自然按独立包隔离，不能覆盖官方数据。
+- 显示名称 `OhMyMeme Archive`、applicationId `com.zentrosein.ohmymeme.archive`、独立版本 `0.1.1`；namespace/源码包保留 `com.ohmymeme.app`，不批量改名，FileProvider/Shizuku authorities 跟随 applicationId。配置数据自然按独立包隔离，不能覆盖官方数据。
 - 更新源仅 `ZEntrosein/ohmymeme-archive-android`，不安装官方版本。GPL-3.0 和原始历史保留。
 - README 须醒目标明非官方二次开发、直接上游与贡献者、修改内容及日期，分别说明已有功能和计划；保留 LICENSE 和已有版权/第三方许可声明。分发 APK 时提供匹配源码与构建脚本，不暗示上游背书。
 - 电脑版扩展事实来源为 `../ohmymeme-notion/src/database.py`、`backup.py`、`category_storage.py`、`onebot.py`，本地可能领先远端。下文旧版“桌面一致”指官方基础协议，扩展未自动兼容。
@@ -100,6 +100,13 @@ Android/data/com.zentrosein.ohmymeme.archive/
   - 转移数据只拷贝 `cache`/`thumbnails` 两个子目录（绝不拷贝 memes.db），成功后删除源子树
 
 ## 关键实现细节
+
+### Archive 表情包详情
+- `MemeDetailsActivity` 独立 Activity；菜单进入/返回刷新保留主列表视图与锚点。上一张/下一张沿当前本地列表快照浏览，不含未下载云行。
+- 使用 `MemeDetailsDraft` 对比改动，退出/切图先询问，Bundle 保存草稿以支持 Activity 重建；固定底栏，完整比例预览，后台解码最长边 1600px，动画随生命周期启停。
+- `MemeDb` 在旧迁移后按 PRAGMA 添加 `ai_description/ai_ocr_text/manual_description/manual_ocr_text`，默认空串；不能吞掉新增列的真实迁移失败。人工与 AI 分开，保存不修改 AI 来源。整个详情保存一个事务，验证对象/分组存在，保留既有分组 sort_order。排序的时间兜底用 created_at 和 id，避免详情更新时间导致跳位。
+- `MemeDetailsDbTest` 通过可选 SQLiteDatabase 参数使用独立内存库；不得在测试中删除用户数据库。API 35 模拟器另跑真实 Activity 测试，输出报告/截图，仍不等于真机验证。
+- 云端清单/LAN 尚未交换扩展文本字段，完整本机备份保留新列；不宣称这些字段已多端同步。
 
 ### 数据库（MemeDb.kt）
 - 7 表：`memes`/`tags`/`meme_tags`/`collections`/`meme_collections`/`favorites`/`recent_uses`，字段与桌面端 `database.py` 逐列一致

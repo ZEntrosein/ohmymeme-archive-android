@@ -1,3 +1,4 @@
+// Archive modifications, ZEntrosein, 2026-12-09. Licensed under GPL-3.0.
 package com.ohmymeme.app
 
 import android.animation.Animator
@@ -59,6 +60,7 @@ class MainActivity : AppCompatActivity() {
     private val executor = Executors.newSingleThreadExecutor()
     private val syncExecutor = Executors.newSingleThreadExecutor()
     private var currentKeyword = ""
+    private var detailMemeIds = longArrayOf()
     private var activeCollectionId: Long? = null
     private val activeTags = mutableSetOf<String>()
     private val expandedSidebarIds = mutableSetOf<Long>()
@@ -150,6 +152,8 @@ class MainActivity : AppCompatActivity() {
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             if (result.resultCode == RESULT_OK) startCloudDirect()
         }
+    private val detailsLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { reloadData() }
     private val qqExportTreeLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             val uri = if (result.resultCode == RESULT_OK) result.data?.data else null
@@ -1342,6 +1346,7 @@ class MainActivity : AppCompatActivity() {
             val rows = applySortOrder(display, collectionId, sortMode)
             runOnUiThread {
                 if (reloadId != latestReloadId) return@runOnUiThread
+                detailMemeIds = rows.filter { !it.cloud && it.id > 0 }.map { it.id }.toLongArray()
                 // 本次是最新刷新，跳过项已消费，后续刷新不必再跳过
                 pendingAnchorSkipFilename = null
                 // 配置可能被恢复备份等外部路径改写，缓存值与图标随之对齐
@@ -1450,6 +1455,11 @@ class MainActivity : AppCompatActivity() {
             activeCollectionId == COLLECTION_RECENT
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
+                R.id.act_details -> detailsLauncher.launch(
+                    Intent(this, MemeDetailsActivity::class.java)
+                        .putExtra(MemeDetailsActivity.EXTRA_MEME_ID, meme.id)
+                        .putExtra(MemeDetailsActivity.EXTRA_MEME_IDS, detailMemeIds)
+                )
                 R.id.act_rename -> promptRename(meme)
                 R.id.act_favorite -> toggleFavorite(meme)
                 R.id.act_tag -> promptEditTags(meme)
