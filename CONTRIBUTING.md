@@ -4,6 +4,8 @@
 
 包名 `com.zentrosein.ohmymeme.archive` 与官方版隔离；Kotlin namespace 保留 `com.ohmymeme.app`。元数据移植以 Archive 电脑版为准，进度见 [ARCHIVE_ROADMAP.md](ARCHIVE_ROADMAP.md)，官方功能列表不代表扩展兼容已经完成。
 
+这是非官方二次开发项目，保留上游历史、GPL-3.0 许可证与已有版权声明。修改需记录内容及日期；分发 APK 时提供匹配提交的对应源码与构建脚本，保留第三方许可，不宣称得到上游背书。README 的项目关系、修改说明和已完成/待移植范围需随实际进度更新。
+
 面向开发者的环境搭建、构建、签名与 CI 说明。用户文档见 [README.md](README.md)，AI 编码助手的完整项目上下文见 [AGENTS.md](AGENTS.md)。
 
 ## 开发环境

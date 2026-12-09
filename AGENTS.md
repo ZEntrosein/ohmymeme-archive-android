@@ -8,6 +8,7 @@
 - `origin` 为 `https://github.com/ZEntrosein/ohmymeme-archive-android.git`，`upstream` 为官方安卓仓库；不得向上游推送。基线 `f9a283aa1d55fd0735207d0ce80841a362c481dc`，开发分支 `main`。
 - 显示名称 `OhMyMeme Archive`、applicationId `com.zentrosein.ohmymeme.archive`、独立版本 `0.1.0`；namespace/源码包保留 `com.ohmymeme.app`，不批量改名，FileProvider/Shizuku authorities 跟随 applicationId。配置数据自然按独立包隔离，不能覆盖官方数据。
 - 更新源仅 `ZEntrosein/ohmymeme-archive-android`，不安装官方版本。GPL-3.0 和原始历史保留。
+- README 须醒目标明非官方二次开发、直接上游与贡献者、修改内容及日期，分别说明已有功能和计划；保留 LICENSE 和已有版权/第三方许可声明。分发 APK 时提供匹配源码与构建脚本，不暗示上游背书。
 - 电脑版扩展事实来源为 `../ohmymeme-notion/src/database.py`、`backup.py`、`category_storage.py`、`onebot.py`，本地可能领先远端。下文旧版“桌面一致”指官方基础协议，扩展未自动兼容。
 
 ## 项目概述

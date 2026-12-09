@@ -1,6 +1,19 @@
 # OhMyMeme Archive Android
 
-[OhMyMeme Archive 电脑版](https://github.com/ZEntrosein/ohmymeme-archive)的安卓二次开发分支，基于 [OhMyMeme 官方安卓端](https://github.com/OhMyMeme/OhMyMeme-Android)。本分支仓库为 [ZEntrosein/ohmymeme-archive-android](https://github.com/ZEntrosein/ohmymeme-archive-android)，保留上游历史与 GPL-3.0 许可证。
+表情包与聊天记录归档工具的安卓定制分支，计划逐步适配 [OhMyMeme Archive 电脑版](https://github.com/ZEntrosein/ohmymeme-archive)的扩展功能。
+
+**这是非官方的二次开发项目，由 ZEntrosein 独立维护，不是 OhMyMeme 官方安卓版本，也不代表上游团队。** 本项目基于 [OhMyMeme/OhMyMeme-Android](https://github.com/OhMyMeme/OhMyMeme-Android) 修改，沿用 GPL-3.0，保留原始提交历史、许可证与已有版权声明。基础功能及原始实现归功于上游作者和贡献者。
+
+## 项目关系
+
+| 项目 | 关系 |
+| --- | --- |
+| [OhMyMeme 官方电脑版](https://github.com/OhMyMeme/OhMyMeme) | 原始桌面项目 |
+| [OhMyMeme 官方安卓版](https://github.com/OhMyMeme/OhMyMeme-Android) | 本仓库的直接上游，提供安卓基础实现 |
+| [OhMyMeme Archive 电脑版](https://github.com/ZEntrosein/ohmymeme-archive) | 电脑版定制分支，作为扩展功能与数据结构的适配参考 |
+| [OhMyMeme Archive Android](https://github.com/ZEntrosein/ohmymeme-archive-android) | 本仓库，独立维护和发布的安卓定制分支 |
+
+本项目的目标包括可编辑的表情详情与描述、层级类别、聊天记录归档和电脑版扩展元数据迁移。**这些是分阶段移植的目标，不代表当前 APK 已经具备全部功能。** 请根据下方进度和[适配路线](ARCHIVE_ROADMAP.md)判断当前可用范围。本分支的问题请提交到[本仓库 Issues](https://github.com/ZEntrosein/ohmymeme-archive-android/issues)。
 
 ## Archive 当前进度
 
@@ -17,11 +30,11 @@
 
 以下为当前继承的官方安卓功能，文中“桌面端一致”指官方原版协议，尚不代表 Archive 扩展元数据完整兼容。
 
-轻量化表情包管理系统的安卓端 — 与桌面端（[OhMyMeme](https://github.com/OhMyMeme/OhMyMeme)）存储结构一致，便于多端同步。
+以下为继承自上游的安卓基础功能和官方演示；演示不代表 Archive 扩展功能已完成。
 
 ![picture](https://raw.githubusercontent.com/OhMyMeme/OhMyMeme-Android/refs/heads/dev/resource/picture.gif)
 
-## 功能
+## 继承的基础功能
 
 - **界面复刻桌面端** — 暗色主题、左侧分组树侧栏（滑动手势展开/收起，180ms 抽屉滑出动画，返回键先收起侧栏）、3 列表情网格
 - **表情导入** — 从文件导入（批量）/ 从手机相册导入（Photo Picker，免权限）/ 从手机 QQ 缓存导入（需 Shizuku 授权，双栏可视化勾选）
@@ -90,7 +103,7 @@ CI 工作流与签名密钥配置见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ### 路径说明
 
-与桌面端存储结构保持一致，便于互相同步：
+默认目录按独立包名隔离；原版基础同步协议仍保留，Archive 扩展元数据的完整兼容尚在适配中：
 
 | 用途 | 路径 |
 |------|------|
@@ -103,6 +116,10 @@ CI 工作流与签名密钥配置见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 > 设置页可经 SAF 修改存储位置并选择迁移现有文件；`memes.db` 始终在应用真实路径下。设置页还支持默认外部目录与内部存储互转（内部存储读写通常更快）。
 > 自定义存储位置时，设置页「在系统相册中隐藏表情缓存」默认开启：应用会在所选目录及其 `cache/`、`thumbnails/` 写入 `.nomedia`，系统相册不再显示这些图片；关闭该开关（会先确认）会删除标记文件，图片重新出现在相册中。该目录内的其它图片也会一并隐藏，建议为表情库选择专用目录。默认位置在应用私有目录（`Android/data`），系统相册本就不会扫描。
 
-## 许可证
+## 许可证与致谢
 
-GPL-3.0
+本项目基于 [OhMyMeme 官方安卓项目](https://github.com/OhMyMeme/OhMyMeme-Android)，沿用 **GNU GPL v3.0**，完整条款见 [LICENSE](LICENSE)。感谢[上游作者和贡献者](https://github.com/OhMyMeme/OhMyMeme-Android/graphs/contributors)；上游代码、素材及已有版权和许可声明均予以保留。本 README 中的官方演示图片来自上游仓库。
+
+**修改说明（2026-12-09，ZEntrosein）：** 从上游 `dev` 的 `f9a283aa1d55fd0735207d0ce80841a362c481dc` 建立独立安卓定制分支，修改应用名称、安装包身份、版本号、更新源、签名配置、构建流程和项目文档。后续功能改动记录于 Git 提交历史及适配路线。
+
+本仓库公开提供修改后的源码与构建脚本；Actions 中的 APK 可通过对应运行的提交找到匹配源码。再分发修改版或 APK 时，应遵守 GPL-3.0，保留相关版权和许可声明、标明修改及日期，并按许可证要求提供对应源码及构建所需文件。第三方依赖保留各自的许可证；GPL 不授予上游名称或标识的商标权。
