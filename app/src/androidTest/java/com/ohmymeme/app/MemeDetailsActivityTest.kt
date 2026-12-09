@@ -9,6 +9,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.*
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -111,13 +112,13 @@ class MemeDetailsActivityTest {
             launch(second).use { scenario ->
                 awaitReady(scenario, "原标题")
                 scenario.onActivity { it.findViewById<EditText>(R.id.details_title).setText("未保存") }
-                onView(withId(R.id.details_next)).perform(click())
+                onView(withId(R.id.details_next)).perform(scrollTo(), click())
                 onView(withText(R.string.details_unsaved_title)).check(matches(isDisplayed()))
                 onView(withText(R.string.details_discard)).perform(click())
                 scenario.recreate()
                 awaitReady(scenario, "第二张")
                 assertEquals("原标题", db.getById(id)!!.originalName)
-                onView(withId(R.id.details_previous)).perform(click())
+                onView(withId(R.id.details_previous)).perform(scrollTo(), click())
                 awaitReady(scenario, "原标题")
             }
         } finally {
