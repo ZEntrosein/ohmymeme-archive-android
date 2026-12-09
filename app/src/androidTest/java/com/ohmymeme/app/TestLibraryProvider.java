@@ -1,10 +1,12 @@
-// Archive test fixture, ZEntrosein, 2026-12-09. GPL-3.0. Never included in the app APK.
+// Archive test fixture, ZEntrosein, modified 2026-12-10. GPL-3.0. Never included in the app APK.
 package com.ohmymeme.app;
 
 import android.content.ContentProvider;
 import android.content.ContentValues;
 import android.database.Cursor;
 import android.database.MatrixCursor;
+import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
@@ -13,6 +15,8 @@ import android.provider.DocumentsContract.Document;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.io.FileOutputStream;
+import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
@@ -43,6 +47,21 @@ public class TestLibraryProvider extends ContentProvider {
                     break;
                 case "populate":
                     for (int i = 0; i < 40; i++) write(new File(root, "角色/爱丽丝/bulk-" + i + ".png"), "bulk image");
+                    break;
+                case "setup_image":
+                    if (root.exists()) throw new IllegalStateException("Unexpected fixture remains");
+                    if (!root.mkdirs()) throw new IOException("Cannot create image fixture directory");
+                    Bitmap bitmap = Bitmap.createBitmap(8, 4, Bitmap.Config.ARGB_8888);
+                    bitmap.eraseColor(Color.rgb(30, 180, 90));
+                    try (FileOutputStream out = new FileOutputStream(new File(root, "qq-image.bin"))) {
+                        if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) throw new IOException("Cannot encode fixture");
+                    } finally { bitmap.recycle(); }
+                    write(new File(root, "not-image.bin"), "This is not image data");
+                    try (RandomAccessFile large = new RandomAccessFile(new File(root, "too-large.bin"), "rw")) {
+                        large.setLength(20L * 1024 * 1024 + 1);
+                    }
+                    reads = directoryQueries = documentQueries = 0;
+                    loading = false;
                     break;
                 case "add_later": write(new File(root, "角色/爱丽丝/missing.png"), "new image"); break;
                 case "loading": loading = true; break;

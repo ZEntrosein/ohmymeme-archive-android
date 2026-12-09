@@ -191,7 +191,7 @@ class MainActivity : AppCompatActivity() {
         autoSyncIfConfigured()
         startCloudDirect()
         autoUpdateIfDue()
-        handleIncomingIntent(intent)
+        if (savedInstanceState == null) handleIncomingIntent(intent)
         executor.execute {
             StoragePaths.applyGalleryVisibility(applicationContext)
             Thumbnailer.migrateLegacy(applicationContext)
@@ -309,16 +309,8 @@ class MainActivity : AppCompatActivity() {
         handleIncomingIntent(intent)
     }
 
-    @Suppress("DEPRECATION")
     private fun handleIncomingIntent(intent: Intent) {
-        if (intent.action != Intent.ACTION_SEND && intent.action != Intent.ACTION_SEND_MULTIPLE) return
-        val uris = mutableListOf<Uri>()
-        when (intent.action) {
-            Intent.ACTION_SEND -> intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)?.let { uris.add(it) }
-            Intent.ACTION_SEND_MULTIPLE -> {
-                intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)?.let { uris.addAll(it) }
-            }
-        }
+        val uris = IncomingImages.uris(intent)
         if (uris.isEmpty()) return
         doImport(uris)
     }

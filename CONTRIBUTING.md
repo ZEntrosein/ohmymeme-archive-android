@@ -56,6 +56,12 @@
 
 ## 代码规范
 
+### 外部打开与分享导入（0.1.5，2026-12-10）
+
+- `IncomingImages` 统一提取 `ACTION_VIEW` 的 data、`ACTION_SEND` / `ACTION_SEND_MULTIPLE` 的 EXTRA_STREAM，以及仅 ClipData 的后备 URI，去重且只接收本地 content/file。Manifest 声明 image/* 和 application/octet-stream 的分享/打开入口，并兼容未标类型的本地打开，不处理网页链接。
+- `MemeImporter.importUris` 单次打开正文，流式限制 20 MiB 后用实际魔数和解码尺寸校验，避免普通文件入口整块读取过大文件或按扩展名误收非图片。拒绝与读取失败分别计数；旧去重、隐写还原和 2560px 上限保留。
+- `IncomingImagesTest` 在 API 35 验证系统解析器是否列出应用、data/stream/ClipData、错误/超限文件、冷启动/运行中打开及旋转不重复接收。`TestLibraryProvider.setup_image` 只在测试 APK 生成 PNG、非图片和稀疏超限样本，不使用 QQ 私人文件；不能据此宣称所有 QQ 自定义面板已真机验证。
+
 - Kotlin，原生视图（AppCompat + RecyclerView + ConstraintLayout，**无 Compose**）
 - 无冗余注释；Kotlin 按语言惯例写类型标注
 - 无 emoji（除非用户要求）

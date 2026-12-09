@@ -10,7 +10,7 @@
 - 0.1.3 代码 `79bd19e` 的 Check `48351588173` 全通过：89 JVM 单测、17 API 35 集成测试，Lint 无错误（143 警告）；800 次文件匹配为 3 次目录查询、0 逐项/正文查询，EXTRA_LOADING 保护通过。仅文档变动无需重复跑同一检查，勿将计数结果描述成真实 CD2 耗时倍数。
 - 0.1.4 代码 `f9431b9` 的 Check `48356875705` 全通过：89 单测、17 Android 测试、Lint 无错误（143 警告），固定证书与公开指纹一致，Release 模拟器覆盖安装后数据标记保留。旧 Debug 仍须一次卸载迁移，不能宣称已覆盖它。
 - `origin` 为 `https://github.com/ZEntrosein/ohmymeme-archive-android.git`，`upstream` 为官方安卓仓库；不得向上游推送。基线 `f9a283aa1d55fd0735207d0ce80841a362c481dc`，开发分支 `main`。
-- 显示名称 `OhMyMeme Archive`、applicationId `com.zentrosein.ohmymeme.archive`、独立版本 `0.1.4`；namespace/源码包保留 `com.ohmymeme.app`，不批量改名，FileProvider/Shizuku authorities 跟随 applicationId。配置数据自然按独立包隔离，不能覆盖官方数据。
+- 显示名称 `OhMyMeme Archive`、applicationId `com.zentrosein.ohmymeme.archive`、独立版本 `0.1.5` / versionCode 6；namespace/源码包保留 `com.ohmymeme.app`，不批量改名，FileProvider/Shizuku authorities 跟随 applicationId。配置数据自然按独立包隔离，不能覆盖官方数据。
 - 0.1.4 起日常分发必须为固定签名 Release，Check 不上传临时 Debug 包。固定私钥已备份到维护者本机 `%USERPROFILE%\.android\ohmymeme-archive-signing`，四个 SIGNING_* Secrets 已配置；绝不公开/打印私钥密码，也不可因缺失密钥自动重建。公开指纹见 keystore/release-certificate.sha256，三个构建入口都必须校验。
 - 以后的版本升级必须同时递增 appVersionName 与 versionCode，不能只改显示版本号；始终沿用现有固定签名。
 - 签名 Secrets 仅 main push 的签名 job 或 main 手动 Release/Build 使用，不运行 pull_request_target，不把密钥交给 PR/非 main 代码。临时密钥放 RUNNER_TEMP 并清理，不上传 artifacts。Debug 保留开发用途，不能推荐给日常用户更新。
@@ -150,6 +150,8 @@ Android/data/com.zentrosein.ohmymeme.archive/
 - 设置页修改位置：`onStorageDirPicked` 同样先 `persistDataTree`，弹窗询问是否转移，`moveDataToTree` 用 `StorFile` 只拷贝 `cache`/`thumbnails` 两个子目录（绝不拷贝 memes.db），成功后删除源子树并 `applyStorageTree`
 
 ### 导入（MemeImporter.kt）
+- 0.1.5 的 `IncomingImages` 接收 ACTION_VIEW data、SEND/MULTIPLE EXTRA_STREAM 和 ClipData 后备，限制 content/file URI 并去重。Manifest 同时声明 image/*、application/octet-stream 及无类型本地 VIEW；不加 http/https 或任意 MIME 通配。onCreate 仅首次处理外部 Intent，onNewIntent 正常处理新文件，旋转不重放。
+- importUris 单次打开正文，用有界流限制 20 MiB；再以实际内容识别扩展名/有效尺寸，拒绝非图片，不按传入后缀或 MIME 信任文件内容。读取失败计 errors，重复/非图片/超限计 rejected。IncomingImagesTest 验证系统匹配、冷热启动、旋转及失败文件；只代表模拟器，不代表 QQ 真机自定义面板已确认。
 - 点击标题栏「导入」弹 `menu_import.xml` 菜单：从文件导入（`pickImages`，SAF `ACTION_OPEN_DOCUMENT` 多选）/ 从手机相册导入（`pickAlbumImages`：`isPhotoPickerAvailable` 为真走 Photo Picker `PickMultipleVisualMedia`，否则回退 `ACTION_GET_CONTENT` 相册，避免库默认回退文件选择器）/ 从手机QQ缓存导入（Shizuku 授权后扫描 → 目录/文件双栏可视化勾选 → 导入或转存，见下方「从手机QQ缓存导入」小节）
 - 两种导入共用 `doImport(uris)` → `MemeImporter.importUris`：逐文件：查哈希去重 → 魔数识别扩展名 → 拷贝到 `cache/{hash16}{ext}` → 读尺寸 → `addMeme`
 - **导入上限**（对齐桌面端 `config.py` `_IMPORT_MAX_BYTES`/`_IMPORT_MAX_PX`）：单文件 >20MiB（`MAX_BYTES`）或任一边 >2560px（`MAX_PX`）拒绝导入并计入 rejected（`ImportOutcome` 枚举：`OVER_LIMIT`/`INVALID`/`FAILED`/`DUPLICATE`/`OK`，`ImportResult` 汇总 imported/rejected/skipped/errors）；局域网拉取与云端 pull 复用 `MAX_BYTES` 校验
@@ -380,7 +382,7 @@ Android/data/com.zentrosein.ohmymeme.archive/
 - 顶栏云端传输进度：传输中显示「内圈 ↑↓ + 外圈进度环」（`TransferRingView` 自绘，files→bytes→不定进度，封顶 99%），空闲隐藏
 - 移动网络缩略图门控：`cloud_thumb_mobile_data` 默认关，移动数据下跳过启动批量预取云端缩略图（滚动按需单图加载不受限）；manifest 声明 `ACCESS_NETWORK_STATE`
 - UI 视觉对齐桌面端 `style.css`：slate 色板、卡片 2dp 描边、按钮/input 4dp、弹窗 12dp 圆角描边（`AlertDialog.OhMyMeme` 用 `android:windowBackground=@drawable/bg_dialog` 提供窗口圆角背景，`android:background` 不作用于窗口会露系统白角；按钮色走 `android:buttonBar*Style`（框架 AlertController 只认 android: 前缀）+ 兼容无前缀 appcompat 版本，标题 `android:windowTitleStyle` 17sp 加粗单行省略）、弹出菜单 8dp、状态栏+导航栏固定 `bg`、空状态插画+导入按钮、主按钮 `#1D4ED8`
-- 接收分享导入：MainActivity 声明 `ACTION_SEND`/`ACTION_SEND_MULTIPLE`（image/*）intent-filter，`onCreate`/`onNewIntent` 取 `EXTRA_STREAM` URI 列表直接 `doImport`
+- 接收分享/打开导入：MainActivity 经 `IncomingImages` 提取 VIEW/SEND/SEND_MULTIPLE 的本地 URI，`doImport` 校验后导入；入口与限制见上方“导入”小节。
 - 局域网互联：设置页「局域网互联」区块连接电脑端 `lan.py`，支持扫描发现/配对（发送设备信息待电脑端确认）/IP:端口 直连/拉取/上传/配置双向同步（弹窗确认）/密钥同步（电脑端 `allow_secret_config` 开关开启时动态显示，弹窗警告后同步）；拉取后同步分组（递归子集合）+ 标签
 - 「未分类」分组：顶栏胶囊显示未加入任何分组的表情（虚拟分组 `-4`，`MemeDb.search`/`count` 的 `uncategorizedOnly` 参数对应桌面端 `uncategorized_only`），计数 > 0 才显示、清零自动隐藏并退出视图；负数 id 使拖拽排序/长按分组菜单自动禁用；`CloudSync` 清单仅遍历真实 `collections` 表不受影响；设置页「显示『未分类』分组」开关（`show_uncategorized`，默认开，对齐桌面端 `config.py`/`settings.html`）
 - 控制中心快捷按钮：`QuickTileService`（`TileService`，manifest 声明 `BIND_QUICK_SETTINGS_TILE` + `quick_settings_tile.xml` 磁贴图标 `ic_qs_tile`），`onClick` 打开 MainActivity（锁屏先 `unlockAndRun`）；设置页「快捷开关」区块 + 「添加到控制中心」按钮弹添加指引（系统磁贴需用户在快捷设置编辑面板手动添加）

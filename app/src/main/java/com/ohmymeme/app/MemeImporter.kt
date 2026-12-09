@@ -1,8 +1,11 @@
+// Archive modifications, ZEntrosein, 2026-12-10. GPL-3.0.
 package com.ohmymeme.app
 
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 
 object MemeImporter {
 
@@ -16,16 +19,31 @@ object MemeImporter {
 
     data class ImportResult(val imported: Int, val rejected: Int, val errors: List<String>)
 
+    private class InputTooLarge : Exception()
+
+    private fun readBounded(input: InputStream): ByteArray {
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(65536)
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) return output.toByteArray()
+            if (output.size().toLong() + count > MAX_BYTES) throw InputTooLarge()
+            output.write(buffer, 0, count)
+        }
+    }
+
     fun importUris(context: Context, uris: List<Uri>): ImportResult {
         var imported = 0
         var rejected = 0
         val errors = mutableListOf<String>()
         for (uri in uris) {
-            val originalName = queryDisplayName(context, uri) ?: "未命名"
+            var originalName = "未命名"
             try {
-                val srcExt = detectExtFromUri(context, uri)
-                val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                    ?: continue
+                originalName = queryDisplayName(context, uri)
+                    ?: uri.takeIf { it.scheme == "file" }?.lastPathSegment ?: "未命名"
+                val bytes = context.contentResolver.openInputStream(uri)?.use { readBounded(it) }
+                    ?: error("无法读取文件，请确认来源应用已授予访问权限")
+                val srcExt = detectExt(bytes)
                 when (importBytes(context, bytes, originalName, srcExt)) {
                     ImportOutcome.IMPORTED -> imported++
                     ImportOutcome.DUPLICATE,
@@ -33,6 +51,8 @@ object MemeImporter {
                     ImportOutcome.INVALID -> rejected++
                     ImportOutcome.FAILED -> errors.add(originalName)
                 }
+            } catch (_: InputTooLarge) {
+                rejected++
             } catch (e: Exception) {
                 android.util.Log.w(TAG, "import failed for $uri: $e")
                 errors.add(originalName)
@@ -145,17 +165,4 @@ object MemeImporter {
         }
     }
 
-    private fun detectExtFromUri(context: Context, uri: Uri): String? {
-        return try {
-            context.contentResolver.openInputStream(uri)?.use { stream ->
-                val head = ByteArray(16)
-                val n = stream.read(head)
-                if (n <= 0) return@use null
-                val ext = FileUtils.detectExt(head.copyOf(n))
-                if (ext.isNotEmpty()) ext else null
-            }
-        } catch (e: Exception) {
-            null
-        }
-    }
 }
