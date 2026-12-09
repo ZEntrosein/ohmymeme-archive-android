@@ -106,6 +106,7 @@ Android/data/com.zentrosein.ohmymeme.archive/
 - 使用 `MemeDetailsDraft` 对比改动，退出/切图先询问，Bundle 保存草稿以支持 Activity 重建；固定底栏，完整比例预览，后台解码最长边 1600px，动画随生命周期启停。
 - `MemeDb` 在旧迁移后按 PRAGMA 添加 `ai_description/ai_ocr_text/manual_description/manual_ocr_text`，默认空串；不能吞掉新增列的真实迁移失败。人工与 AI 分开，保存不修改 AI 来源。整个详情保存一个事务，验证对象/分组存在，保留既有分组 sort_order。排序的时间兜底用 created_at 和 id，避免详情更新时间导致跳位。
 - `MemeDetailsDbTest` 通过可选 SQLiteDatabase 参数使用独立内存库；不得在测试中删除用户数据库。API 35 模拟器另跑真实 Activity 测试，输出报告/截图，仍不等于真机验证。
+- 截图采集需在模拟器 Gradle 调用中保留测试 APK（leaveApksInstalledAfterRun），再读取应用 cache，并校验 PNG 文件头；不可把 run-as 的文本错误当作有效截图。
 - 云端清单/LAN 尚未交换扩展文本字段，完整本机备份保留新列；不宣称这些字段已多端同步。
 
 ### 数据库（MemeDb.kt）

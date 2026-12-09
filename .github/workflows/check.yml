@@ -86,8 +86,9 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: |
-            ./gradlew --no-daemon :app:connectedDebugAndroidTest
+            ./gradlew --no-daemon -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true :app:connectedDebugAndroidTest
             adb exec-out run-as com.zentrosein.ohmymeme.archive cat cache/details-preview.png > app/build/reports/androidTests/details-preview.png
+            python3 -c "from pathlib import Path; assert Path('app/build/reports/androidTests/details-preview.png').read_bytes().startswith(bytes([137,80,78,71,13,10,26,10])), 'Invalid screenshot'"
       - name: Upload device test reports
         if: always()
         uses: actions/upload-artifact@v4
