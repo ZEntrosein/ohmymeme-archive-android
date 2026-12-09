@@ -20,6 +20,9 @@ import java.nio.file.Files;
 public class TestLibraryProvider extends ContentProvider {
     public static final String AUTHORITY = "com.zentrosein.ohmymeme.archive.test.library";
     private int reads;
+    private int directoryQueries;
+    private int documentQueries;
+    private boolean loading;
     private File root() { return new File(getContext().getCacheDir(), "saf-library"); }
     @Override public boolean onCreate() { return true; }
 
@@ -34,13 +37,24 @@ public class TestLibraryProvider extends ContentProvider {
                     write(new File(root, "角色/爱丽丝/a.png"), "selected image");
                     write(new File(root, "其他/a.png"), "unrelated image");
                     reads = 0;
+                    directoryQueries = 0;
+                    documentQueries = 0;
+                    loading = false;
                     break;
+                case "populate":
+                    for (int i = 0; i < 40; i++) write(new File(root, "角色/爱丽丝/bulk-" + i + ".png"), "bulk image");
+                    break;
+                case "add_later": write(new File(root, "角色/爱丽丝/missing.png"), "new image"); break;
+                case "loading": loading = true; break;
+                case "ready": loading = false; break;
                 case "cleanup": deleteTree(root); break;
                 case "stats": break;
                 default: throw new IllegalArgumentException("Unsupported test operation");
             }
             Bundle out = new Bundle();
             out.putInt("reads", reads);
+            out.putInt("directory_queries", directoryQueries);
+            out.putInt("document_queries", documentQueries);
             out.putBoolean("selected_exists", new File(root, "角色/爱丽丝/a.png").exists());
             File unrelated = new File(root, "其他/a.png");
             if (unrelated.exists()) out.putString("unrelated", new String(Files.readAllBytes(unrelated.toPath()), StandardCharsets.UTF_8));
@@ -92,10 +106,17 @@ public class TestLibraryProvider extends ContentProvider {
         MatrixCursor cursor = new MatrixCursor(projection != null ? projection : new String[] {
             Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE,
             Document.COLUMN_SIZE, Document.COLUMN_FLAGS, Document.COLUMN_LAST_MODIFIED });
+        Bundle extras = new Bundle();
+        extras.putBoolean(DocumentsContract.EXTRA_LOADING, loading);
+        cursor.setExtras(extras);
         if ("children".equals(uri.getLastPathSegment())) {
+            directoryQueries++;
             File[] children = file(id).listFiles();
             if (children != null) for (File child : children) add(cursor, child, id + "/" + child.getName());
-        } else add(cursor, file(id), id);
+        } else {
+            documentQueries++;
+            add(cursor, file(id), id);
+        }
         return cursor;
     }
     @Override public String getType(Uri uri) {

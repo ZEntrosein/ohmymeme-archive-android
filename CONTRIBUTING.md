@@ -114,6 +114,9 @@ Android/data/com.zentrosein.ohmymeme.archive/
 
 ## 测试
 
+- 0.1.3：`ExternalLibrary.Resolver` 通过一次 ContentResolver 查询取得目录的 document_id/display_name/mime_type，按父目录 ID 缓存成功列表和缺失结果；每次导入创建独立实例。不可在匹配循环中恢复 DocumentFile.findFile / exists / isDirectory 查询。文档句柄通过 `StorFile.safDocument` 构建，仍只读。
+- `ExternalLibrarySafTest` 记录提供方的目录查询、单项查询和正文读取次数，覆盖 800 次文件匹配仅列举 3 个祖先目录、缺失缓存、文件不能作为中间目录、下次导入刷新；另验证 EXTRA_LOADING 不入缓存、不提交元数据。进度核对/合并各以图片总数为分母。
+
 - 0.1.2：`MetadataDocument` 对照电脑版 `METADATA_COLUMNS` 校验 v1/v2、关联、循环、路径、哈希和资源限制（32 MiB/10 万行）；合成 fixture 经电脑版实际 `_validate_metadata` 验证，无用户数据。JVM 与 androidTest 通过 sharedTest/resources 共用样本。
 - `MetadataMerger` 先核对目录/可选哈希，再单事务重映射 ID、合并正文/关系/顺序并保存原始快照；保留本机非空编辑，新增成员追加，隐藏成员跳过。属性标签在现有普通标签界面按名称展示，完整属性保留在来源 JSON。快照按 root_uri+SHA256 去重。
 - `ExternalLibrary` 独立持久读授权，`archive_media` 保存来源 URI/相对路径/类别路径；不改变默认 cacheDir 为外部来源。接入时脱离旧 SAF 写入目录并保留文件，缩略图始终本地；`StorFile.readOnly` 向子项/兄弟/列表传播写入保护。不得在外部来源创建探针、.nomedia 或写入数据库。

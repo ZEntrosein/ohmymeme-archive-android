@@ -17,8 +17,8 @@
     <string name="library_import_summary">图片 %1$d 项、聊天记录 %2$d 项、分组 %3$d 项、标签 %4$d 项。\n\n图片将按类别路径关联，已有本机编辑和排序默认保留；标签、分组、收藏合并追加。默认只核对文件存在，不读取正文校验哈希，浏览时才下载图片。\n\n类别路径会显示在详情；分类标签属性与聊天记录正文保留在原始快照中，暂不提供对应浏览/发送界面。隐藏组及其子组中的图片暂不显示。手机端 JSON 上限 32 MiB、10 万行。</string>
     <string name="library_overwrite">用来源覆盖已有标题和描述（不改变顺序）</string>
     <string name="library_verify_hash">逐张读取原件校验 SHA-256（会下载整库）</string>
-    <string name="library_checking">正在核对媒体路径；请保持 CD2 可访问…</string>
-    <string name="library_check_progress">核对路径：%1$d / %2$d</string>
+    <string name="library_checking">正在读取媒体目录列表；同一目录本次只读取一次，请保持 CD2 可访问…</string>
+    <string name="library_check_progress">核对路径：%1$d / %2$d\n已读取 %3$d 个目录（本次复用列表）</string>
     <string name="library_merge_progress">合并元数据：%1$d / %2$d</string>
     <string name="library_import_done">合并完成。\n新增图片：%1$d\n匹配已有图片：%2$d\n路径缺失或校验未通过：%3$d\n文件名冲突：%4$d\n隐藏图片暂不显示：%5$d\n聊天记录原始数据保留：%6$d\n\n分类标签属性和聊天记录仅保留来源快照，尚未启用浏览/发送。未下载原件不包含在手机完整备份内；跨设备恢复后需重新授权媒体目录。该操作不是双向增量同步。</string>
     <string name="library_failed">操作失败，未完成合并：%1$s</string>

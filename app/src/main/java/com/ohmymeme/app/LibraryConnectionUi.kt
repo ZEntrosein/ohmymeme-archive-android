@@ -1,4 +1,4 @@
-// Archive modifications, ZEntrosein, 2026-12-09. GPL-3.0.
+// Archive modifications, ZEntrosein, 2026-12-09 / 2026-12-10. GPL-3.0.
 package com.ohmymeme.app
 
 import android.app.AlertDialog
@@ -87,13 +87,19 @@ class LibraryConnectionUi(private val activity: AppCompatActivity, private val o
         val root = ExternalLibrary.root(activity) ?: return
         runTask(activity.getString(R.string.library_checking)) { update, done ->
             val db = MemeDb.get(activity)
+            val resolver = ExternalLibrary.Resolver(activity, root)
             val result = db.mergeMetadata(document, root, overwrite, { row, path ->
-                val file = ExternalLibrary.resolve(activity, root, path)
+                val file = resolver.resolve(path)
                 if (file == null) false
                 else if (!verify) true
                 else file.openInputStream().use { FileUtils.sha256(it) } == row.getString("file_hash")
             }, { count, total ->
-                update(activity.getString(if (count <= total / 2) R.string.library_check_progress else R.string.library_merge_progress, count, total))
+                val phaseTotal = total / 2
+                if (count <= phaseTotal) {
+                    update(activity.getString(R.string.library_check_progress, count, phaseTotal, resolver.directoryCount))
+                } else {
+                    update(activity.getString(R.string.library_merge_progress, count - phaseTotal, phaseTotal))
+                }
             })
             Thumbnailer.clearCaches()
             ThumbLoader.clear()

@@ -50,6 +50,10 @@ class StorFile private constructor(
                 ?: throw IllegalArgumentException("bad tree uri $treeUri")
             return StorFile(ctx, null, doc)
         }
+
+        fun safDocument(ctx: Context, uri: Uri): StorFile = StorFile(
+            ctx, null, requireNotNull(DocumentFile.fromSingleUri(ctx, uri))
+        )
     }
 
     /** 子项（可能不存在，需先检查 [exists]） */
