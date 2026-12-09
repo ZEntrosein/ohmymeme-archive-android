@@ -1,11 +1,21 @@
 name: Build
 
+permissions:
+  contents: read
+
 on:
   workflow_dispatch:
+    inputs:
+      variant:
+        description: APK type (release requires independent signing secrets)
+        type: choice
+        options: [debug, release]
+        default: debug
 
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -15,22 +25,40 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Make gradlew executable
         run: chmod +x ./gradlew
       - name: Decode signing keystore
+        if: inputs.variant == 'release'
         shell: bash
-        run: |
-          mkdir -p keystore
-          echo "${{ secrets.SIGNING_KEYSTORE_BASE64 }}" | base64 -d > keystore/ohmymeme-release.jks
-      - name: Build Release APK
-        run: ./gradlew :app:assembleRelease
         env:
-          KEYSTORE_PATH: ${{ github.workspace }}/keystore/ohmymeme-release.jks
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in SIGNING_KEYSTORE_BASE64 SIGNING_STORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then echo "Missing independent release signing secret: $name" >&2; exit 1; fi
+          done
+          mkdir -p keystore
+          printf '%s' "$SIGNING_KEYSTORE_BASE64" | base64 -d > keystore/archive-release.jks
+      - name: Build Debug APK
+        if: inputs.variant == 'debug'
+        run: ./gradlew --no-daemon :app:assembleDebug
+      - name: Build Release APK
+        if: inputs.variant == 'release'
+        run: ./gradlew --no-daemon :app:assembleRelease
+        env:
+          KEYSTORE_PATH: ${{ github.workspace }}/keystore/archive-release.jks
           KEYSTORE_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           KEYSTORE_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           KEYSTORE_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: OhMyMeme-Android-release
-          path: app/build/outputs/apk/release/*.apk
+          name: OhMyMeme-Archive-Android-${{ inputs.variant }}
+          path: app/build/outputs/apk/${{ inputs.variant }}/*.apk
+          if-no-files-found: error

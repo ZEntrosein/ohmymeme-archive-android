@@ -1,5 +1,8 @@
 name: Check
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: ["**"]
@@ -9,6 +12,7 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -16,11 +20,34 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Make gradlew executable
         run: chmod +x ./gradlew
-      - name: Compile
-        run: ./gradlew :app:compileDebugKotlin
-      - name: Lint
-        run: ./gradlew :app:lintDebug
-      - name: Test
-        run: ./gradlew :app:testDebugUnitTest
+      - name: Build, lint and test
+        run: ./gradlew --no-daemon :app:assembleDebug :app:lintDebug :app:testDebugUnitTest
+      - name: Verify development APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=(app/build/outputs/apk/debug/OhMyMeme-Archive-Android-*-debug.apk)
+          test "${#apk[@]}" -eq 1
+          badging=$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "${apk[0]}")
+          printf '%s\n' "$badging" | grep "^package: name='com.zentrosein.ohmymeme.archive'"
+          printf '%s\n' "$badging" | grep "^application-label:'OhMyMeme Archive'"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "${apk[0]}"
+      - name: Upload development APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: OhMyMeme-Archive-Android-debug
+          path: app/build/outputs/apk/debug/OhMyMeme-Archive-Android-*-debug.apk
+          if-no-files-found: error
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Android-check-reports
+          path: |
+            app/build/reports/
+            app/build/test-results/

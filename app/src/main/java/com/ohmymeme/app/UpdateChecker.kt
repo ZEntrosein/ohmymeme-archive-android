@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit
 object UpdateChecker {
 
     private const val TAG = "OhMyMeme/UpdateChecker"
-    private const val REPO = "OhMyMeme/OhMyMeme-Android"
+    private const val REPO = "ZEntrosein/ohmymeme-archive-android"
     private const val GITHUB_LATEST = "https://api.github.com/repos/$REPO/releases/latest"
     private const val GITHUB_LIST = "https://api.github.com/repos/$REPO/releases?per_page=5"
     private const val UA =

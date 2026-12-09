@@ -1,4 +1,8 @@
-# 贡献指南
+# OhMyMeme Archive Android 贡献指南
+
+本分支基于官方安卓 `dev`，本地 `origin` 仅指向 `ZEntrosein/ohmymeme-archive-android`，`upstream` 指向 `OhMyMeme/OhMyMeme-Android`。默认分支 `main`。不向官方推送；更新上游时先 `git fetch upstream`，评估后再合并。
+
+包名 `com.zentrosein.ohmymeme.archive` 与官方版隔离；Kotlin namespace 保留 `com.ohmymeme.app`。元数据移植以 Archive 电脑版为准，进度见 [ARCHIVE_ROADMAP.md](ARCHIVE_ROADMAP.md)，官方功能列表不代表扩展兼容已经完成。
 
 面向开发者的环境搭建、构建、签名与 CI 说明。用户文档见 [README.md](README.md)，AI 编码助手的完整项目上下文见 [AGENTS.md](AGENTS.md)。
 
@@ -26,12 +30,13 @@
 ./gradlew :app:lintDebug            # Lint
 ```
 
-产物：`app/build/outputs/apk/release/OhMyMeme-Android-{appVersionName}.apk`（APK 命名由 `app/build.gradle.kts` 的 `renameReleaseApk` 任务完成）。
+产物：`app/build/outputs/apk/debug/OhMyMeme-Archive-Android-{appVersionName}-debug.apk`；独立签名的 Release 在 `release/` 目录，后缀为 `-release.apk`。
 
-**Release 与 Debug 共用一把共享密钥**，保证本地/CI 所有 APK 签名一致、可互相覆盖安装：
+**本分支使用独立签名，不访问或依赖官方私有密钥。**
 
-- 本地构建读项目根 `keystore.properties` + `keystore/ohmymeme-release.jks`（均 gitignored，来自私有仓库 `OhMyMeme/OhMyMeme-Android-keystore`）
-- 新成员先运行 `scripts/setup-keystore.ps1` 从私有密钥仓库拷贝密钥；没有密钥时打包报错 `SigningConfig "shared" is missing required property "storeFile"`（**刻意设计**，保证签名一致）
+- Debug 使用 Android 默认调试密钥，`assembleDebug` 不需要私有配置。不同 CI 运行的默认调试签名可能不同，不能作为稳定更新渠道。
+- Release 从环境变量或根目录 `keystore.properties` 读取 `KEYSTORE_PATH/KEYSTORE_STORE_PASSWORD/KEYSTORE_KEY_ALIAS/KEYSTORE_KEY_PASSWORD`，配置完整后使用自有密钥。缺少签名的本地 Release 带 `-unsigned` 后缀，不能直接安装。
+- `scripts/setup-keystore.ps1 -Source <自有备份目录>` 只导入显式选择的 `archive-release.jks` 与配置，不覆盖已有文件；具体格式见 [keystore/README.md](keystore/README.md)。Debug/Release 签名不同，切换前先备份数据。
 
 ### CI Secrets（签名密钥）
 
@@ -39,9 +44,9 @@
 
 | Secret | 值 |
 |--------|-----|
-| `SIGNING_KEYSTORE_BASE64` | `keystore/ohmymeme-release.jks` 的 base64（`certutil -encode` 或 `base64` 命令生成） |
+| `SIGNING_KEYSTORE_BASE64` | 本分支独立固定 `archive-release.jks` 的 base64 |
 | `SIGNING_STORE_PASSWORD` | keystore 密码 |
-| `SIGNING_KEY_ALIAS` | 密钥别名（默认 `ohmymeme`） |
+| `SIGNING_KEY_ALIAS` | 独立密钥实际使用的别名 |
 | `SIGNING_KEY_PASSWORD` | 密钥密码 |
 
 ## 代码规范
@@ -83,7 +88,7 @@
 ## 存储布局（与桌面端对应）
 
 ```
-Android/data/com.ohmymeme.app/
+Android/data/com.zentrosein.ohmymeme.archive/
 ├── config.json                       ← 桌面端 %APPDATA%/OhMyMeme/config.json
 └── files/                            ← 桌面端 %LOCALAPPDATA%/OhMyMeme
     ├── memes.db                      ← 始终在真实路径，不随 SAF 存储位置迁移
@@ -97,9 +102,9 @@ Android/data/com.ohmymeme.app/
 
 ## CI（.github/workflows）
 
-- **`check.yml`**：push/PR 触发，JDK 17 运行 `compileDebugKotlin` + `lintDebug` + `testDebugUnitTest`
-- **`build.yml`**：仅手动触发，运行 `assembleRelease`（Secrets 解码签名密钥）并上传 `app/build/outputs/apk/release/*.apk` artifact
-- **`release.yml`**：手动触发的正式版发布——`prepare` 从 `main` 的 `app/build.gradle.kts` 读 `appVersionName`（校验格式、tag 不存在），`build-apk` 构建签名 APK，`publish` 生成正文（`# v<version>` + APK 下载链接）、`gh release create <version> --target <main HEAD> --title <version>` 创建 Release，再 `gh release upload <version> ... --clobber` 上传 APK（tag 与标题不带 v）
+- **`check.yml`**：push/PR 触发，JDK 17、SDK 36，运行 `assembleDebug` + `lintDebug` + `testDebugUnitTest`，提供开发 APK 和报告 artifact，无需密钥。
+- **`build.yml`**：手动选择 debug/release；默认 debug 无需 Secrets，release 缺少任一签名 Secret 会先失败。
+- **`release.yml`**：仅手动发布，从触发时 `github.sha` 读取版本和构建，校验 tag 不存在，串行发布本仓库 Release；签名缺失即失败，仅 publish job 有 contents:write。不会自动创建正式版。
 
 ## 测试
 

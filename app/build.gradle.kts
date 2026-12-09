@@ -1,6 +1,6 @@
 import java.util.Properties
 
-val appVersionName = "0.7.0"
+val appVersionName = "0.1.0"
 
 val keystoreProps = Properties().apply {
     val f = rootProject.file("keystore.properties")
@@ -8,6 +8,9 @@ val keystoreProps = Properties().apply {
 }
 
 fun signProp(name: String): String? = System.getenv(name) ?: keystoreProps.getProperty(name)
+val hasReleaseSigning = listOf(
+    "KEYSTORE_PATH", "KEYSTORE_STORE_PASSWORD", "KEYSTORE_KEY_ALIAS", "KEYSTORE_KEY_PASSWORD"
+).all { !signProp(it).isNullOrBlank() }
 
 plugins {
     alias(libs.plugins.android.application)
@@ -20,7 +23,7 @@ android {
     }
 
     signingConfigs {
-        create("shared") {
+        create("archive") {
             storeFile = signProp("KEYSTORE_PATH")?.let { rootProject.file(it) }
             storePassword = signProp("KEYSTORE_STORE_PASSWORD")
             keyAlias = signProp("KEYSTORE_KEY_ALIAS")
@@ -29,26 +32,25 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.ohmymeme.app"
+        applicationId = "com.zentrosein.ohmymeme.archive"
         minSdk = 28
         targetSdk = 36
-        versionCode = 15
+        versionCode = 1
         versionName = appVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
-        debug {
-            signingConfig = signingConfigs.getByName("shared")
-        }
         release {
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("shared")
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("archive")
+            }
         }
     }
     compileOptions {
@@ -58,7 +60,7 @@ android {
 }
 
 androidComponents {
-    onVariants(selector().withBuildType("release")) { variant ->
+    onVariants(selector().all()) { variant ->
         val capName = variant.name.replaceFirstChar { it.uppercase() }
         val apkDir = layout.buildDirectory.dir("outputs/apk/${variant.name}")
         val renameTask = tasks.register("rename${capName}Apk") {
@@ -67,7 +69,8 @@ androidComponents {
                 val dir = apkDir.get().asFile
                 val apk = dir.listFiles { f -> f.isFile && f.extension == "apk" }
                     ?.firstOrNull() ?: return@doLast
-                val target = dir.resolve("OhMyMeme-Android-$appVersionName.apk")
+                val signingSuffix = if (variant.name == "release" && !hasReleaseSigning) "-unsigned" else ""
+                val target = dir.resolve("OhMyMeme-Archive-Android-$appVersionName-${variant.name}$signingSuffix.apk")
                 if (!apk.name.equals(target.name)) {
                     apk.renameTo(target)
                 }

@@ -55,14 +55,14 @@ object StoragePaths {
             .edit().putBoolean(KEY_SETUP_DONE, true).apply()
     }
 
-    /** config 所在根目录：Android/data/com.ohmymeme.app/（应用专属数据根） */
+    /** config 位于当前 applicationId 的应用专属数据根，与官方版隔离。 */
     fun configRoot(context: Context): File {
         val base = context.getExternalFilesDir(null) ?: context.filesDir
         return base.parentFile ?: base
     }
 
     /**
-     * localdata 真实路径目录：默认 Android/data/com.ohmymeme.app/files/，可被用户以真实路径自定义覆盖。
+     * localdata 默认位于当前 applicationId 的 files 目录，可由用户自定义真实路径。
      * memes.db 与云端临时清单始终保存在此（SQLite 需要真实文件路径）；
      * SAF 模式下 cache/thumbnails 经 [dataRoot] 走 content URI，DB 仍在本目录。
      */

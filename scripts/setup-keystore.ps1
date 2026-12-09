@@ -1,30 +1,28 @@
-# Copies the shared signing keystore from the private keystore repo into this checkout.
-# Usage: powershell -ExecutionPolicy Bypass -File scripts/setup-keystore.ps1 [-Source <private-keystore-dir>]
-#   -Source defaults to a sibling directory ..\OhMyMeme-Android-keystore
+# Import this fork's independent release key from an explicitly selected backup.
 
 param(
-    [string]$Source = ""
+    [Parameter(Mandatory = $true)]
+    [string]$Source
 )
 
 $ErrorActionPreference = "Stop"
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $targetDir = Join-Path $projectRoot "keystore"
-$targetKey = Join-Path $targetDir "ohmymeme-release.jks"
+$targetKey = Join-Path $targetDir "archive-release.jks"
 $targetProps = Join-Path $projectRoot "keystore.properties"
 
-if (-not $Source) {
-    $Source = Join-Path (Split-Path -Parent $projectRoot) "OhMyMeme-Android-keystore"
-}
-
-$srcKey = Join-Path $Source "ohmymeme-release.jks"
+$srcKey = Join-Path $Source "archive-release.jks"
 $srcProps = Join-Path $Source "keystore.properties"
 
 if (-not (Test-Path $srcKey)) { throw "Keystore not found: $srcKey" }
 if (-not (Test-Path $srcProps)) { throw "Properties not found: $srcProps" }
+if ((Test-Path $targetKey) -or (Test-Path $targetProps)) {
+    throw "Signing files already exist. Back up and review them before replacing keys."
+}
 
 New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
-Copy-Item $srcKey $targetKey -Force
-Copy-Item $srcProps $targetProps -Force
+Copy-Item -LiteralPath $srcKey -Destination $targetKey
+Copy-Item -LiteralPath $srcProps -Destination $targetProps
 
 Write-Host "Keystore copied:"
 Write-Host "  $targetKey"

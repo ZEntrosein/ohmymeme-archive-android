@@ -1,4 +1,19 @@
-# OhMyMeme Android
+# OhMyMeme Archive Android
+
+[OhMyMeme Archive 电脑版](https://github.com/ZEntrosein/ohmymeme-archive)的安卓二次开发分支，基于 [OhMyMeme 官方安卓端](https://github.com/OhMyMeme/OhMyMeme-Android)。本分支仓库为 [ZEntrosein/ohmymeme-archive-android](https://github.com/ZEntrosein/ohmymeme-archive-android)，保留上游历史与 GPL-3.0 许可证。
+
+## Archive 当前进度
+
+第一阶段：开发基础。已独立应用名称、包名、版本号、更新源和构建流程；当前业务功能继承官方安卓端。电脑版新增的类别目录、聊天记录归档、详情描述编辑、元数据 v2 导入等尚未移植，不要将电脑版完整数据库直接覆盖到手机端。
+
+- 安装名称：**OhMyMeme Archive**；独立包名：`com.zentrosein.ohmymeme.archive`，可与官方版共存，各自保留数据。
+- 开发版本：`0.1.0`；基于上游 `dev` 的 `f9a283aa1d55fd0735207d0ce80841a362c481dc`（上游版本 0.7.0）。
+- 下载开发 APK：本仓库 **Actions → Check → 最近成功的运行 → Artifacts → OhMyMeme-Archive-Android-debug**。解压后安装 APK；首次构建完成前不会有下载产物。
+- 本地构建：安装 JDK 17+ 和 Android SDK 36 后运行 `gradlew.bat :app:assembleDebug`，无需官方私有签名。详见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+- 默认 Debug 签名适合临时测试，不保证不同 CI 构建间可覆盖升级；正式发布须配置本分支的固定签名，见 [keystore/README.md](keystore/README.md)。
+- 后续任务及电脑版数据兼容边界见 [ARCHIVE_ROADMAP.md](ARCHIVE_ROADMAP.md)。
+
+以下为当前继承的官方安卓功能，文中“桌面端一致”指官方原版协议，尚不代表 Archive 扩展元数据完整兼容。
 
 轻量化表情包管理系统的安卓端 — 与桌面端（[OhMyMeme](https://github.com/OhMyMeme/OhMyMeme)）存储结构一致，便于多端同步。
 
@@ -46,19 +61,17 @@
 ### 构建
 
 ```bash
-./gradlew :app:assembleRelease      # 构建已签名 Release APK
+./gradlew :app:assembleDebug        # 无需私有密钥的开发 APK
 ./gradlew :app:compileDebugKotlin   # 仅编译（快速验证）
 ```
 
-产物：`app/build/outputs/apk/release/OhMyMeme-Android-{版本}.apk`。
+开发产物：`app/build/outputs/apk/debug/OhMyMeme-Archive-Android-{版本}-debug.apk`；配置独立签名后的正式产物在 `release/` 目录。
 
-> **签名说明**：Release 与 Debug 共用一把共享密钥（来自私有仓库 `OhMyMeme/OhMyMeme-Android-keystore`），
-> 保证所有 APK 签名一致、可互相覆盖安装。新成员先运行 `scripts/setup-keystore.ps1` 获取密钥
-> （详见 `keystore/README.md`）；没有密钥时打包会报错（刻意为之，保证签名一致）。
+> 本分支不使用官方私有密钥。Debug 无需配置密钥，Release 使用独立固定密钥；没有配置签名的本地 Release 产物带 `-unsigned` 后缀，不能直接安装。
 
 ### 安装
 
-将 Release APK 直接安装到手机（需开启「允许安装未知来源应用」），或通过 Android Studio 连接设备直接运行（Debug 与 Release 同签名，可互相覆盖）。
+将 Debug APK 或已独立签名的 Release APK 安装到手机，需允许当前来源安装应用；也可通过 Android Studio 连接设备运行。Debug 与 Release 签名不同，不能直接互相覆盖。
 
 CI 工作流与签名密钥配置见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
@@ -79,9 +92,9 @@ CI 工作流与签名密钥配置见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 | 用途 | 路径 |
 |------|------|
-| 数据根目录 | `Android/data/com.ohmymeme.app/` |
-| 配置文件 | `Android/data/com.ohmymeme.app/config.json` |
-| 数据库 | `Android/data/com.ohmymeme.app/files/memes.db` |
+| 数据根目录 | `Android/data/com.zentrosein.ohmymeme.archive/` |
+| 配置文件 | `Android/data/com.zentrosein.ohmymeme.archive/config.json` |
+| 数据库 | `Android/data/com.zentrosein.ohmymeme.archive/files/memes.db` |
 | 缓存原图 | 默认 `files/cache/`，SAF 指定目录后位于所选目录的 `cache/` |
 | 缩略图 | 默认 `files/thumbnails/`，SAF 指定目录后位于所选目录的 `thumbnails/` |
 

@@ -1,4 +1,12 @@
-# OhMyMeme Android — AI Agent Guide
+# OhMyMeme Archive Android — AI Agent Guide
+
+## Archive 分支约束
+
+- 当前阶段仅准备仓库、独立安装和构建；当前业务功能继承官方安卓端。后续清单见 `ARCHIVE_ROADMAP.md`，不得宣称已完成类别、聊天记录或元数据 v2 兼容。
+- `origin` 为 `https://github.com/ZEntrosein/ohmymeme-archive-android.git`，`upstream` 为官方安卓仓库；不得向上游推送。基线 `f9a283aa1d55fd0735207d0ce80841a362c481dc`，开发分支 `main`。
+- 显示名称 `OhMyMeme Archive`、applicationId `com.zentrosein.ohmymeme.archive`、独立版本 `0.1.0`；namespace/源码包保留 `com.ohmymeme.app`，不批量改名，FileProvider/Shizuku authorities 跟随 applicationId。配置数据自然按独立包隔离，不能覆盖官方数据。
+- 更新源仅 `ZEntrosein/ohmymeme-archive-android`，不安装官方版本。GPL-3.0 和原始历史保留。
+- 电脑版扩展事实来源为 `../ohmymeme-notion/src/database.py`、`backup.py`、`category_storage.py`、`onebot.py`，本地可能领先远端。下文旧版“桌面一致”指官方基础协议，扩展未自动兼容。
 
 ## 项目概述
 桌面端表情包管理系统（OhMyMeme）的安卓版。存储结构、数据库 schema、导入/扫描/缩略图命名规则与桌面端 `https://github.com/OhMyMeme/OhMyMeme` 完全一致，便于多端同步。
@@ -8,7 +16,7 @@
 MainActivity / SettingsActivity
         │ 调用
 MemeDb (SQLite WAL) ──► files/memes.db
-StoragePaths          ──► config:Android/data/com.ohmymeme.app/  localdata:files/
+StoragePaths          ──► config:Android/data/com.zentrosein.ohmymeme.archive/  localdata:files/
 ConfigStore + CryptoUtil ──► config.json（密钥 AES-GCM 加密）
     CacheScanner / MemeImporter / Thumbnailer / ThumbLoader ──► data/cache/、data/thumbnails/
     CloudSync ──► 远端 memes/ + meme-index.json（FTP/S3/R2/WebDAV）
@@ -74,7 +82,7 @@ app/src/main/
 
 ## 存储布局（与桌面端对应）
 ```
-Android/data/com.ohmymeme.app/
+Android/data/com.zentrosein.ohmymeme.archive/
 ├── config.json                       ← 桌面端 %APPDATA%/OhMyMeme/config.json
 └── files/                            ← localdata（对应桌面端 %LOCALAPPDATA%/OhMyMeme）
     ├── memes.db                      ← 始终在真实路径，不随 SAF 存储位置迁移
@@ -283,22 +291,19 @@ Android/data/com.ohmymeme.app/
 ./gradlew :app:assembleRelease      # 完整构建已签名 Release APK
 ```
 - **跑 gradle 必须设置超时**（`timeout` 参数 600s+），否则可能卡死
-- **签名**：Release 与 Debug 共用共享密钥（`keystore/ohmymeme-release.jks` + 项目根 `keystore.properties`，
-  均 gitignored，来自私有仓库 `OhMyMeme/OhMyMeme-Android-keystore`）；没有密钥时打包报错（刻意保证签名一致）
-- **新成员**：先跑 `scripts/setup-keystore.ps1`（从私有密钥仓库拷贝 keystore 到 gitignored 路径），
-  否则 `assembleRelease`/`assembleDebug` 在打包时报 `SigningConfig "shared" is missing required property "storeFile"`
+- **签名**：Debug 使用 Android 默认调试签名，不依赖私有文件；Release 使用本分支独立密钥（四项环境变量或根目录 `keystore.properties`）。不读取官方私有仓库。没有 Release 配置时本地 APK 带 `-unsigned`，不能直接安装。
+- **密钥导入**：`scripts/setup-keystore.ps1 -Source <自有备份>` 只读入明确选择的 `archive-release.jks`，禁止覆盖现有密钥。不同 CI Debug 签名可能不同，正式升级必须固定本分支 Release 密钥。
 - **APK 命名**：`app/build.gradle.kts` 顶部 `appVersionName`（与 defaultConfig.versionName 一致），
   AGP 9 通过 `androidComponents.onVariants` 注册 `renameReleaseApk` 任务，产物
-  `app/build/outputs/apk/release/OhMyMeme-Android-{appVersionName}.apk`
+  `app/build/outputs/apk/{debug|release}/OhMyMeme-Archive-Android-{appVersionName}-{debug|release}.apk`（无签名时另加 `-unsigned`）
 - **CI 签名**：`build.yml` 从 Secrets（`SIGNING_KEYSTORE_BASE64`/`SIGNING_STORE_PASSWORD`/`SIGNING_KEY_ALIAS`/`SIGNING_KEY_PASSWORD`）
   解码 keystore 并注入环境变量构建 `assembleRelease`；本地构建读 `keystore.properties`
 - 用户通常自行 `assembleDebug`，改动后先跑 `compileDebugKotlin` 验证
 
 ## CI（.github/workflows，参考桌面端）
-- `check.yml`：push/PR 触发，JDK 17 跑 `compileDebugKotlin` + `lintDebug` + `testDebugUnitTest`
-- `build.yml`：仅手动触发，跑 `assembleRelease`（Secrets 解码签名密钥）并上传
-  `app/build/outputs/apk/release/*.apk` artifact
-- `release.yml`：手动触发的正式版发布，从 `main` 的 `app/build.gradle.kts` 读 `appVersionName`（tag/标题不带 v，指向 main HEAD），构建签名 APK，创建 Release 并用 `gh release upload` 上传 APK（正文为 `# v<version>` + APK 下载链接）
+- `check.yml`：push/PR 触发，JDK 17、SDK 36，执行 `assembleDebug` + `lintDebug` + `testDebugUnitTest`，上传开发 APK 和报告。
+- `build.yml`：手动选择 debug/release，默认 debug 无需私有密钥；release 先验证四个签名 Secrets，再构建并上传。
+- `release.yml`：仅手动发布，基于触发时的 `github.sha` 解析版本、构建和创建本仓库 Release，保留唯一发布并发组；只有 publish job 有 contents:write。没有独立签名则失败，不能把临时 Debug APK 当作正式版。
 
 ## 已实现 / 未实现
 ### 复制处理（MemeCopyProcessor.kt + GifEncoder.kt + GifStego.encode）

@@ -1,8 +1,15 @@
 name: Release
 
-# 手动触发的正式版发布：从 main 分支构建签名 APK 并创建 GitHub Release。
+permissions:
+  contents: read
+
+concurrency:
+  group: archive-android-release
+  cancel-in-progress: false
+
+# 手动触发的正式版发布：从触发时的提交构建独立签名 APK 并创建本仓库 Release。
 # 版本号取自 app/build.gradle.kts 的 appVersionName；tag 与 release 标题均为该版本号（不带 v），
-# tag 指向 main 当前 HEAD。正文仅含 APK 下载链接，更新内容由维护者随后手动编辑。
+# tag 指向本次触发 SHA，不跟随构建期间变化的分支。
 
 on:
   workflow_dispatch:
@@ -16,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.sha }}
           fetch-depth: 0
       - name: Resolve version
         id: resolve
@@ -44,6 +51,7 @@ jobs:
   build-apk:
     needs: prepare
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -53,25 +61,40 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Make gradlew executable
         run: chmod +x ./gradlew
       - name: Decode signing keystore
         shell: bash
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
+          set -euo pipefail
+          for name in SIGNING_KEYSTORE_BASE64 SIGNING_STORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then echo "Missing independent release signing secret: $name" >&2; exit 1; fi
+          done
           mkdir -p keystore
-          echo "${{ secrets.SIGNING_KEYSTORE_BASE64 }}" | base64 -d > keystore/ohmymeme-release.jks
+          printf '%s' "$SIGNING_KEYSTORE_BASE64" | base64 -d > keystore/archive-release.jks
+      - name: Test
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug
       - name: Build Release APK
         run: ./gradlew :app:assembleRelease
         env:
-          KEYSTORE_PATH: ${{ github.workspace }}/keystore/ohmymeme-release.jks
+          KEYSTORE_PATH: ${{ github.workspace }}/keystore/archive-release.jks
           KEYSTORE_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           KEYSTORE_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           KEYSTORE_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: OhMyMeme-Android-release
+          name: OhMyMeme-Archive-Android-release
           path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
 
   publish:
     needs: [prepare, build-apk]
