@@ -1,0 +1,39 @@
+name: Prepare permanent Android signing
+description: Decode the repository's permanent key; never generate replacement signing material.
+inputs:
+  keystore-base64:
+    required: true
+    description: Repository secret containing the base64 keystore
+  store-password:
+    required: true
+    description: Keystore password
+  key-alias:
+    required: true
+    description: Signing alias
+  key-password:
+    required: true
+    description: Signing key password
+outputs:
+  keystore-path:
+    description: Temporary private keystore path
+    value: ${{ steps.prepare.outputs.path }}
+runs:
+  using: composite
+  steps:
+    - name: Decode permanent signing key
+      id: prepare
+      shell: bash
+      env:
+        OMM_KEYSTORE_BASE64: ${{ inputs.keystore-base64 }}
+        OMM_STORE_PASSWORD: ${{ inputs.store-password }}
+        OMM_KEY_ALIAS: ${{ inputs.key-alias }}
+        OMM_KEY_PASSWORD: ${{ inputs.key-password }}
+      run: |
+        set -euo pipefail
+        for name in OMM_KEYSTORE_BASE64 OMM_STORE_PASSWORD OMM_KEY_ALIAS OMM_KEY_PASSWORD; do
+          if [ -z "${!name}" ]; then echo "Missing permanent signing input: $name" >&2; exit 1; fi
+        done
+        umask 077
+        key_path="$RUNNER_TEMP/ohmymeme-archive-release.jks"
+        printf '%s' "$OMM_KEYSTORE_BASE64" | base64 -d > "$key_path"
+        echo "path=$key_path" >> "$GITHUB_OUTPUT"

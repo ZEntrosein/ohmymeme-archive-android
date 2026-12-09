@@ -50,12 +50,6 @@ jobs:
           assert packaged.is_file(), 'AGP/Android Studio APK is missing'
           assert hashlib.sha256(packaged.read_bytes()).digest() == hashlib.sha256(branded.read_bytes()).digest()
           PY
-      - name: Upload development APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: OhMyMeme-Archive-Android-debug
-          path: app/build/outputs/apk/debug/OhMyMeme-Archive-Android-*-debug.apk
-          if-no-files-found: error
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -65,7 +59,59 @@ jobs:
             app/build/reports/
             app/build/test-results/
 
+  signed_apk:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Prepare permanent signing
+        id: signing
+        uses: ./.github/actions/prepare-signing
+        with:
+          keystore-base64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          store-password: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          key-alias: ${{ secrets.SIGNING_KEY_ALIAS }}
+          key-password: ${{ secrets.SIGNING_KEY_PASSWORD }}
+      - name: Build fixed-signature installable APK
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon :app:assembleRelease
+        env:
+          KEYSTORE_PATH: ${{ steps.signing.outputs.keystore-path }}
+          KEYSTORE_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          KEYSTORE_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          KEYSTORE_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+      - name: Verify pinned signing certificate
+        run: |
+          apk=(app/build/outputs/apk/release/OhMyMeme-Archive-Android-*-release.apk)
+          test "${#apk[@]}" -eq 1
+          bash scripts/verify-release-apk.sh "${apk[0]}"
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: OhMyMeme-Archive-Android-release
+          path: app/build/outputs/apk/release/OhMyMeme-Archive-Android-*-release.apk
+          if-no-files-found: error
+      - name: Remove temporary signing key
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP/ohmymeme-archive-release.jks"
+
   device-tests:
+    needs: [check, signed_apk]
+    if: always() && needs.check.result == 'success' && (needs.signed_apk.result == 'success' || needs.signed_apk.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -88,8 +134,16 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Make gradlew executable
         run: chmod +x ./gradlew
+      - name: Download fixed-signature APK for upgrade test
+        if: needs.signed_apk.result == 'success'
+        uses: actions/download-artifact@v4
+        with:
+          name: OhMyMeme-Archive-Android-release
+          path: app/build/stable-apk
       - name: Run Android integration tests
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          OMM_TEST_FIXED_SIGNATURE: ${{ needs.signed_apk.result == 'success' }}
         with:
           api-level: 35
           target: google_apis
@@ -99,6 +153,7 @@ jobs:
             ./gradlew --no-daemon -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true :app:assembleDebug :app:connectedDebugAndroidTest
             adb exec-out run-as com.zentrosein.ohmymeme.archive cat cache/details-preview.png > app/build/reports/androidTests/details-preview.png
             python3 -c "from pathlib import Path; assert Path('app/build/reports/androidTests/details-preview.png').read_bytes().startswith(bytes([137,80,78,71,13,10,26,10])), 'Invalid screenshot'"
+            if [ "$OMM_TEST_FIXED_SIGNATURE" = 'true' ]; then bash scripts/check-apk-upgrade.sh; fi
       - name: Upload device test reports
         if: always()
         uses: actions/upload-artifact@v4

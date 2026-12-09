@@ -2,6 +2,8 @@
 
 ## 已完成的基础
 
+- 0.1.4 起纠正日常安装包签名：固定私钥私下备份、仓库加密 Secrets、公开指纹校验，日常只提供 Release 包。旧临时 Debug 安装需一次卸载迁移；CI 增加模拟器覆盖安装及数据保留验证。
+
 - 基于官方安卓 `dev`，保留提交历史、GPL-3.0 与上游来源，独立公开仓库。
 - `com.zentrosein.ohmymeme.archive` 独立安装身份；Kotlin namespace 保留 `com.ohmymeme.app`，便于合并上游。
 - 初始独立版本 0.1.0、应用名称与更新源；Debug 不需要官方私有密钥。

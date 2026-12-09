@@ -38,9 +38,10 @@
 
 **本分支使用独立签名，不访问或依赖官方私有密钥。**
 
-- Debug 使用 Android 默认调试密钥，`assembleDebug` 不需要私有配置。不同 CI 运行的默认调试签名可能不同，不能作为稳定更新渠道。
+- Debug 使用 Android 默认调试密钥，`assembleDebug` 不需要私有配置，不能作为用户更新渠道。0.1.4 起 Check 不再上传临时签名 Debug APK，日常分发固定签名的 Release。
 - Release 从环境变量或根目录 `keystore.properties` 读取 `KEYSTORE_PATH/KEYSTORE_STORE_PASSWORD/KEYSTORE_KEY_ALIAS/KEYSTORE_KEY_PASSWORD`，配置完整后使用自有密钥。缺少签名的本地 Release 带 `-unsigned` 后缀，不能直接安装。
 - `scripts/setup-keystore.ps1 -Source <自有备份目录>` 只导入显式选择的 `archive-release.jks` 与配置，不覆盖已有文件；具体格式见 [keystore/README.md](keystore/README.md)。Debug/Release 签名不同，切换前先备份数据。
+- 固定密钥现已私下备份并配置仓库 Secrets；仓库只保存公开 SHA-256 指纹。CI 共用 `.github/actions/prepare-signing`，缺失 Secrets 即失败，验证包名、非 debuggable 和固定指纹后才上传安装包，不自动换密钥。
 
 ### CI Secrets（签名密钥）
 
@@ -106,13 +107,15 @@ Android/data/com.zentrosein.ohmymeme.archive/
 
 ## CI（.github/workflows）
 
-- **`check.yml`**：push/PR 触发，JDK 17、SDK 36，运行 `assembleDebug` + `lintDebug` + `testDebugUnitTest`，提供开发 APK 和报告 artifact，无需密钥。
+- **`check.yml`**：push/PR 跑 Debug 编译/lint/单测；仅 main push 的 signed_apk job 读取签名 Secrets 并提供 `OhMyMeme-Archive-Android-release`。其他来源不提供日常安装包。device-tests 在签名 job 成功或跳过后运行；main 另验证固定签名覆盖安装。
 - SDK 安装显式指定 `platform-tools`、`platforms;android-36`、`build-tools;36.0.0`，避免安装已下架的旧 `tools` 包。开发 APK 另验包名、名称与签名。
 - 初始验证：`d24096b` 的 [Check](https://github.com/ZEntrosein/ohmymeme-archive-android/actions/runs/48305640294) 已通过，14 个测试类共 84 项测试全部成功，Lint 无错误（130 条警告）。尚无真机验证；正式签名 Secrets 未配置，Release 流程尚未实际运行。
-- **`build.yml`**：手动选择 debug/release；默认 debug 无需 Secrets，release 缺少任一签名 Secret 会先失败。
+- **`build.yml`**：手动选择 debug/release，默认 release；Release 仅 main 可构建，缺任一签名 Secret 或指纹不匹配即失败。Debug 只供开发。
 - **`release.yml`**：仅手动发布，从触发时 `github.sha` 读取版本和构建，校验 tag 不存在，串行发布本仓库 Release；签名缺失即失败，仅 publish job 有 contents:write。不会自动创建正式版。
 
 ## 测试
+
+- 0.1.4：`scripts/verify-release-apk.sh` 固定验证单一签名证书、正确包名与非 debuggable；`scripts/check-apk-upgrade.sh` 必须显式选择模拟器并验证 qemu 标志，先移除模拟器内临时测试安装，再装固定签名 APK、创建数据标记、执行 `adb install -r` 并验证标记仍在。不得在真实手机运行该测试或自动卸载旧应用。
 
 - 0.1.3：`ExternalLibrary.Resolver` 通过一次 ContentResolver 查询取得目录的 document_id/display_name/mime_type，按父目录 ID 缓存成功列表和缺失结果；每次导入创建独立实例。不可在匹配循环中恢复 DocumentFile.findFile / exists / isDirectory 查询。文档句柄通过 `StorFile.safDocument` 构建，仍只读。
 - `ExternalLibrarySafTest` 记录提供方的目录查询、单项查询和正文读取次数，覆盖 800 次文件匹配仅列举 3 个祖先目录、缺失缓存、文件不能作为中间目录、下次导入刷新；另验证 EXTRA_LOADING 不入缓存、不提交元数据。进度核对/合并各以图片总数为分母。

@@ -20,15 +20,17 @@
 当前已移植表情包详情，并提供 CD2/系统目录的只读媒体接入及电脑版元数据 JSON 合并。类别管理、聊天记录浏览/发送仍在后续计划中，不要将电脑版完整数据库直接覆盖到手机端。
 
 - 安装名称：**OhMyMeme Archive**；独立包名：`com.zentrosein.ohmymeme.archive`，可与官方版共存，各自保留数据。
-- 开发版本：`0.1.3`；基于上游 `dev` 的 `f9a283aa1d55fd0735207d0ce80841a362c481dc`（上游版本 0.7.0）。
-- 下载开发 APK：本仓库 **Actions → Check → 最近成功的运行 → Artifacts → OhMyMeme-Archive-Android-debug**。解压后安装 APK；首次构建完成前不会有下载产物。
+- 开发版本：`0.1.4`；基于上游 `dev` 的 `f9a283aa1d55fd0735207d0ce80841a362c481dc`（上游版本 0.7.0）。
+- 下载安装版 APK：本仓库 **Actions → Check → 最近成功的 main 运行 → Artifacts → OhMyMeme-Archive-Android-release**。这是使用本分支固定签名的 Release 安装包；功能仍处于开发阶段。
 - 本地构建：安装 JDK 17+ 和 Android SDK 36 后运行 `gradlew.bat :app:assembleDebug`，无需官方私有签名。详见 [CONTRIBUTING.md](CONTRIBUTING.md)。
-- 默认 Debug 签名适合临时测试，不保证不同 CI 构建间可覆盖升级；正式发布须配置本分支的固定签名，见 [keystore/README.md](keystore/README.md)。
+- 从 0.1.4 起，日常安装包固定使用本分支独立签名，CI 校验证书指纹。Debug 只用于开发/测试，不作为更新渠道。密钥已私下备份并配置仓库 Secrets，见 [keystore/README.md](keystore/README.md)。
 - 后续任务及电脑版数据兼容边界见 [ARCHIVE_ROADMAP.md](ARCHIVE_ROADMAP.md)。
 
 0.1.3 验证（2026-12-10）：[Check 构建](https://github.com/ZEntrosein/ohmymeme-archive-android/actions/runs/48351588173) 对提交 `79bd19e` 完成 APK 打包、89 项单元测试、17 项 Android 15 集成测试和 Lint（无错误，143 条警告）。目录复用测试中 800 次文件匹配仅触发 3 次目录查询、0 次逐项查询和 0 次正文读取；还覆盖目录刷新与加载中列表保护。元数据合并、只读保护、APK 签名和导出校验也通过。测试提供方和样本不在安装包中；真实 CD2 网络耗时仍待设备确认，正式发布签名尚未配置。
 
 ## Archive 新增功能
+
+- **固定签名更新**：0.1.4 起默认分发 Release 包，后续同渠道新版本可覆盖安装。0.1.0–0.1.3 的临时 Debug 签名私钥没有保留，不能覆盖迁移到新签名；旧用户需先备份，再卸载旧测试版并安装固定签名版，之后重新授权 CD2 目录和导入元数据。没有需保留的数据时可直接卸载旧版。不要用 Debug 包覆盖固定签名安装版。
 
 - **详情入口**：本地表情卡片右上角「⋯」→「查看表情包详情」。大图按完整比例预览，支持 GIF/WebP 动画；显示尺寸、大小、格式、存储文件名和时间。
 - **直接编辑**：修改标题、图片描述和图片文字；普通标签、分组均可搜索和多选，标签支持新增，分组显示完整层级路径。修改统一点「保存更改」写入，选择器内确认只更新草稿。
@@ -110,7 +112,7 @@
 
 ### 安装
 
-将 Debug APK 或已独立签名的 Release APK 安装到手机，需允许当前来源安装应用；也可通过 Android Studio 连接设备运行。Debug 与 Release 签名不同，不能直接互相覆盖。
+日常使用请选择 `-release.apk`，并允许当前来源安装应用；后续同渠道更高版本可直接覆盖安装。`-debug.apk` 仅供开发，签名与日常安装版不同，不能混用。0.1.4 是固定签名渠道的起点；此前临时 Debug 版本需按上文做一次卸载迁移。
 
 CI 工作流与签名密钥配置见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 

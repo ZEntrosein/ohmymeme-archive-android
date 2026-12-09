@@ -16,6 +16,7 @@ on:
 
 jobs:
   prepare:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.resolve.outputs.version }}
@@ -69,35 +70,37 @@ jobs:
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Make gradlew executable
         run: chmod +x ./gradlew
-      - name: Decode signing keystore
-        shell: bash
-        env:
-          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
-          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
-          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          for name in SIGNING_KEYSTORE_BASE64 SIGNING_STORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD; do
-            if [ -z "${!name}" ]; then echo "Missing independent release signing secret: $name" >&2; exit 1; fi
-          done
-          mkdir -p keystore
-          printf '%s' "$SIGNING_KEYSTORE_BASE64" | base64 -d > keystore/archive-release.jks
+      - name: Prepare permanent signing
+        id: signing
+        uses: ./.github/actions/prepare-signing
+        with:
+          keystore-base64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          store-password: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          key-alias: ${{ secrets.SIGNING_KEY_ALIAS }}
+          key-password: ${{ secrets.SIGNING_KEY_PASSWORD }}
       - name: Test
         run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug
       - name: Build Release APK
-        run: ./gradlew :app:assembleRelease
+        run: ./gradlew --no-daemon :app:assembleRelease
         env:
-          KEYSTORE_PATH: ${{ github.workspace }}/keystore/archive-release.jks
+          KEYSTORE_PATH: ${{ steps.signing.outputs.keystore-path }}
           KEYSTORE_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           KEYSTORE_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           KEYSTORE_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+      - name: Verify permanent signing certificate
+        run: |
+          apk=(app/build/outputs/apk/release/OhMyMeme-Archive-Android-*-release.apk)
+          test "${#apk[@]}" -eq 1
+          bash scripts/verify-release-apk.sh "${apk[0]}"
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: OhMyMeme-Archive-Android-release
           path: app/build/outputs/apk/release/OhMyMeme-Archive-Android-*-release.apk
           if-no-files-found: error
+      - name: Remove temporary signing key
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP/ohmymeme-archive-release.jks"
 
   publish:
     needs: [prepare, build-apk]
