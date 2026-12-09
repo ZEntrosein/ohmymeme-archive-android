@@ -74,6 +74,8 @@ class MemeDetailsActivity : AppCompatActivity() {
 
     private fun load(restored: Bundle? = null) {
         setBusy(true)
+        details = null
+        baseline = null
         val ticket = ++generation
         (preview.drawable as? AnimatedImageDrawable)?.stop()
         preview.setImageDrawable(null)
@@ -329,8 +331,8 @@ class MemeDetailsActivity : AppCompatActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        outState.putLong(EXTRA_MEME_ID, ids[position])
         if (details != null) {
-            outState.putLong(EXTRA_MEME_ID, details!!.meme.id)
             outState.putBoolean("has_draft", true)
             val draft = currentDraft()
             outState.putString("draft_title", draft.title)

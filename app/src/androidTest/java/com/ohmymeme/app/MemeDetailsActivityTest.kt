@@ -31,6 +31,7 @@ class MemeDetailsActivityTest {
         db = MemeDb.get(context)
         filename = "details-test-${UUID.randomUUID()}.png"
         val bitmap = Bitmap.createBitmap(4, 2, Bitmap.Config.ARGB_8888)
+        bitmap.eraseColor(android.graphics.Color.rgb(59, 130, 246))
         val file = StoragePaths.cacheDir(context).createFile(filename, "image/png")
         file.openOutputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         bitmap.recycle()
@@ -42,8 +43,11 @@ class MemeDetailsActivityTest {
         StoragePaths.cacheDir(context).child(filename).delete()
     }
 
-    private fun launch(): ActivityScenario<MemeDetailsActivity> = ActivityScenario.launch(
-        Intent(context, MemeDetailsActivity::class.java).putExtra(MemeDetailsActivity.EXTRA_MEME_ID, id)
+    private fun launch(nextId: Long? = null): ActivityScenario<MemeDetailsActivity> = ActivityScenario.launch(
+        Intent(context, MemeDetailsActivity::class.java).apply {
+            putExtra(MemeDetailsActivity.EXTRA_MEME_ID, id)
+            if (nextId != null) putExtra(MemeDetailsActivity.EXTRA_MEME_IDS, longArrayOf(id, nextId))
+        }
     )
 
     private fun awaitReady(scenario: ActivityScenario<MemeDetailsActivity>, title: String) {
@@ -98,6 +102,26 @@ class MemeDetailsActivityTest {
             onView(withId(R.id.details_close)).perform(click())
             onView(withText(R.string.details_discard)).perform(click())
             assertEquals("原标题", db.getById(id)!!.originalName)
+        }
+    }
+
+    @Test fun switchingImagesConfirmsDiscardAndRetainsPositionAfterRecreation() {
+        val second = db.addMeme(filename, originalName = "第二张")
+        try {
+            launch(second).use { scenario ->
+                awaitReady(scenario, "原标题")
+                scenario.onActivity { it.findViewById<EditText>(R.id.details_title).setText("未保存") }
+                onView(withId(R.id.details_next)).perform(click())
+                onView(withText(R.string.details_unsaved_title)).check(matches(isDisplayed()))
+                onView(withText(R.string.details_discard)).perform(click())
+                scenario.recreate()
+                awaitReady(scenario, "第二张")
+                assertEquals("原标题", db.getById(id)!!.originalName)
+                onView(withId(R.id.details_previous)).perform(click())
+                awaitReady(scenario, "原标题")
+            }
+        } finally {
+            db.deleteMeme(second)
         }
     }
 }
