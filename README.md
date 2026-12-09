@@ -13,6 +13,8 @@
 - 默认 Debug 签名适合临时测试，不保证不同 CI 构建间可覆盖升级；正式发布须配置本分支的固定签名，见 [keystore/README.md](keystore/README.md)。
 - 后续任务及电脑版数据兼容边界见 [ARCHIVE_ROADMAP.md](ARCHIVE_ROADMAP.md)。
 
+首轮验证（2026-12-09）：[Check 构建](https://github.com/ZEntrosein/ohmymeme-archive-android/actions/runs/48305640294) 对代码提交 `d24096b` 完成 APK 打包、84 项单元测试及 Lint（无错误，130 条警告），并校验包名、显示名称和 APK 签名。尚未进行真机运行验证；正式发布签名尚未配置。
+
 以下为当前继承的官方安卓功能，文中“桌面端一致”指官方原版协议，尚不代表 Archive 扩展元数据完整兼容。
 
 轻量化表情包管理系统的安卓端 — 与桌面端（[OhMyMeme](https://github.com/OhMyMeme/OhMyMeme)）存储结构一致，便于多端同步。

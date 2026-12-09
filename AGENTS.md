@@ -4,6 +4,7 @@
 
 - 当前阶段仅准备仓库、独立安装和构建；当前业务功能继承官方安卓端。后续清单见 `ARCHIVE_ROADMAP.md`，不得宣称已完成类别、聊天记录或元数据 v2 兼容。
 - CI 显式安装 platform-tools / SDK 36 / Build Tools 36.0.0；setup-android 默认的旧 tools 包已不可用，不能恢复默认 packages。Check 还验证 APK 的包名、显示名称及签名。
+- 初始代码 `d24096b` 的 Check `48305640294` 已通过（84 单测、Lint 无错误），Debug 产物已验证。尚无真机验证，也未配置正式签名 Secrets；不可宣称 Release 发布已验证。
 - `origin` 为 `https://github.com/ZEntrosein/ohmymeme-archive-android.git`，`upstream` 为官方安卓仓库；不得向上游推送。基线 `f9a283aa1d55fd0735207d0ce80841a362c481dc`，开发分支 `main`。
 - 显示名称 `OhMyMeme Archive`、applicationId `com.zentrosein.ohmymeme.archive`、独立版本 `0.1.0`；namespace/源码包保留 `com.ohmymeme.app`，不批量改名，FileProvider/Shizuku authorities 跟随 applicationId。配置数据自然按独立包隔离，不能覆盖官方数据。
 - 更新源仅 `ZEntrosein/ohmymeme-archive-android`，不安装官方版本。GPL-3.0 和原始历史保留。

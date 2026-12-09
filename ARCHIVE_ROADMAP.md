@@ -18,7 +18,7 @@
 
 ## 与电脑版的兼容约束
 
-- 事实来源：[电脑版 Archive](https://github.com/ZEntrosein/ohmymeme-archive) 的 `src/database.py`、`src/backup.py`、`src/category_storage.py`、`src/onebot.py`。本机参考目录 `../ohmymeme-notion`，该目录当前有尚未发布的修改，不能只按远端 HEAD 推断功能。
+- 事实来源：[电脑版 Archive](https://github.com/ZEntrosein/ohmymeme-archive) 的 `src/database.py`、`src/backup.py`、`src/category_storage.py`、`src/onebot.py`。本机参考目录 `../ohmymeme-notion`；开始移植时同时核对本地已授权的改动与远端版本，不能只按远端 HEAD 推断功能。
 - 当前安卓只有官方基础表，尚不能安全接收 Archive 完整数据库或扩展元数据。原版 manifest/局域网同步不能被表述为 Archive 全量同步。
 - 元数据导入导出是人工交换快照，并非双向增量同步：删除标记、变更日志和冲突处理需要独立设计。
 - `local_path` 必须为整个 `chat-record-media` 根目录内的相对路径；合法嵌套快照可能引用其他归档子目录，不能只允许外层记录目录。
