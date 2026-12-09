@@ -103,6 +103,7 @@ Android/data/com.zentrosein.ohmymeme.archive/
 ## CI（.github/workflows）
 
 - **`check.yml`**：push/PR 触发，JDK 17、SDK 36，运行 `assembleDebug` + `lintDebug` + `testDebugUnitTest`，提供开发 APK 和报告 artifact，无需密钥。
+- SDK 安装显式指定 `platform-tools`、`platforms;android-36`、`build-tools;36.0.0`，避免安装已下架的旧 `tools` 包。开发 APK 另验包名、名称与签名。
 - **`build.yml`**：手动选择 debug/release；默认 debug 无需 Secrets，release 缺少任一签名 Secret 会先失败。
 - **`release.yml`**：仅手动发布，从触发时 `github.sha` 读取版本和构建，校验 tag 不存在，串行发布本仓库 Release；签名缺失即失败，仅 publish job 有 contents:write。不会自动创建正式版。
 
