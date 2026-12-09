@@ -119,6 +119,7 @@ Android/data/com.zentrosein.ohmymeme.archive/
 - `ExternalLibrary` 独立持久读授权，`archive_media` 保存来源 URI/相对路径/类别路径；不改变默认 cacheDir 为外部来源。接入时脱离旧 SAF 写入目录并保留文件，缩略图始终本地；`StorFile.readOnly` 向子项/兄弟/列表传播写入保护。不得在外部来源创建探针、.nomedia 或写入数据库。
 - `MetadataImportTest` 验证导入幂等、本机编辑与排序、缺失/冲突/隐藏、事务回滚及只读保护；真实 CD2 提供方授权、断网、重新启动仍需用户设备验证。外部原件不包含在 BackupManager 完整备份里，恢复后必须重新授权并导入关联。
 - `ExternalLibrarySafTest` 通过仅测试 APK 内实现文档查询协议的 ContentProvider 验证系统树 URI、同名文件精确定位、默认零正文读取，以及只读保护。提供方在自己的进程创建/清理固定样本目录，通过测试调用返回统计，避免测试进程跨 UID 访问私有文件；不进入应用 APK，也不代替真实 CD2 授权测试。
+- 测试提供方使用纯 Java 和 Android/JDK 标准库：其独立 APK 进程不能依赖目标应用中的 Kotlin 运行库。
 
 - Archive 详情使用 `MemeDetailsActivity`，通过菜单与 Activity Result 接入主界面；`MemeDetailsDraft` 保留未保存编辑。存储文件名只读，人工字段不覆盖 AI 来源，云端清单/LAN 尚不携带这些字段。
 - `MemeDb` 的增量迁移添加四个电脑版同名文本列；详情保存把文字、标签和分组放在一个事务中。排序使用清单序及创建时间/ID，避免修改时间改变列表顺序；已有分组内排序不重置。
