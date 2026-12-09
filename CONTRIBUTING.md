@@ -118,6 +118,7 @@ Android/data/com.zentrosein.ohmymeme.archive/
 - `MemeDb` 的增量迁移添加四个电脑版同名文本列；详情保存把文字、标签和分组放在一个事务中。排序使用清单序及创建时间/ID，避免修改时间改变列表顺序；已有分组内排序不重置。
 - Check 增加 Android 15（API 35）模拟器任务，运行 `connectedDebugAndroidTest`。`MemeDetailsDbTest` 使用独立内存数据库，验证旧库升级、失败回滚、排序及来源保留；`MemeDetailsActivityTest` 使用临时测试表情，验证草稿重建、固定操作栏保存、关闭确认，并输出界面截图。真机体验仍需单独验证。
 - 仅 CI 的模拟器任务传入 `android.injected.androidTest.leaveApksInstalledAfterRun=true`，以便测试结束后读取截图；同时验证 PNG 文件头，避免把卸载后的 `run-as` 错误提示当作图片上传。
+- 0.1.1 已验证：`d66a73d` 的 [Check](https://github.com/ZEntrosein/ohmymeme-archive-android/actions/runs/48314138598) 通过 84 项 JVM 测试、8 项 API 35 集成测试、APK 导出一致性与截图校验；Lint 无错误（137 条警告）。截图已检查，仍不替代真机验证。
 
 - `GifEncoderTest` / `GifStegoEncodeTest` / `WebpAnimTest` 等纯 JVM 单测覆盖自研编解码器（与 Pillow 跨边界逐字节验证）
 - `CloudDirectTest`（8 例）覆盖云端直接使用合并/差集/回填

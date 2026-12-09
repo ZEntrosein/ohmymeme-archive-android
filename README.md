@@ -26,9 +26,7 @@
 - 默认 Debug 签名适合临时测试，不保证不同 CI 构建间可覆盖升级；正式发布须配置本分支的固定签名，见 [keystore/README.md](keystore/README.md)。
 - 后续任务及电脑版数据兼容边界见 [ARCHIVE_ROADMAP.md](ARCHIVE_ROADMAP.md)。
 
-首轮验证（2026-12-09）：[Check 构建](https://github.com/ZEntrosein/ohmymeme-archive-android/actions/runs/48305640294) 对代码提交 `d24096b` 完成 APK 打包、84 项单元测试及 Lint（无错误，130 条警告），并校验包名、显示名称和 APK 签名。尚未进行真机运行验证；正式发布签名尚未配置。
-
-以下为当前继承的官方安卓功能，文中“桌面端一致”指官方原版协议，尚不代表 Archive 扩展元数据完整兼容。
+0.1.1 验证（2026-12-09）：[Check 构建](https://github.com/ZEntrosein/ohmymeme-archive-android/actions/runs/48314138598) 对提交 `d66a73d` 完成 APK 打包、84 项单元测试、8 项 Android 15 集成测试和 Lint（无错误，137 条警告），并校验包名、显示名称、签名、标准/导出 APK 一致性及界面截图。尚未进行真机运行验证；正式发布签名尚未配置。
 
 ## Archive 新增功能
 
@@ -39,7 +37,7 @@
 
 本批次存储文件名仅展示；物理文件重命名、描述/图片文字的检索设置、分类标签属性和完整元数据迁移仍待后续移植。新字段目前保存在本机数据库及完整备份中，不会自动随原版云端清单或局域网协议同步。
 
-以下为继承自上游的安卓基础功能和官方演示；演示不代表 Archive 扩展功能已完成。
+以下为继承自上游的安卓基础功能和官方演示。文中“桌面端一致”仅指官方原版协议；演示不代表 Archive 扩展功能已完成。
 
 ![picture](https://raw.githubusercontent.com/OhMyMeme/OhMyMeme-Android/refs/heads/dev/resource/picture.gif)
 
