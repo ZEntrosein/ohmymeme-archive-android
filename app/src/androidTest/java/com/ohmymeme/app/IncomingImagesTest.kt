@@ -8,6 +8,8 @@ import android.net.Uri
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -135,9 +137,25 @@ class IncomingImagesTest {
 
     @Test fun openWhileMainIsRunningDeliversNewIntentToTheSameActivity() {
         ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java)).use { scenario ->
-            scenario.onActivity { it.startActivity(open().setClass(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)) }
-            awaitImported()
-            assertEquals("qq-image", MemeDb.get(context).getByHash(hash)!!.originalName)
+            lateinit var activity: MainActivity
+            lateinit var initialIntent: Intent
+            scenario.onActivity {
+                activity = it
+                initialIntent = it.intent
+                it.startActivity(open().setClass(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            }
+            try {
+                awaitImported()
+                assertEquals("qq-image", MemeDb.get(context).getByHash(hash)!!.originalName)
+                InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                    val resumed = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
+                        .filterIsInstance<MainActivity>().single()
+                    assertSame(activity, resumed)
+                }
+            } finally {
+                // ActivityScenario matches lifecycle events against its original launch intent.
+                InstrumentationRegistry.getInstrumentation().runOnMainSync { activity.intent = initialIntent }
+            }
         }
     }
 }
