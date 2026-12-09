@@ -2,7 +2,7 @@
 
 ## 已完成的基础
 
-- 0.1.5（2026-12-10）：补全 QQ / 系统“用其他应用打开”本地图片及通用文件类型入口，兼容 ClipData、运行中接收；有界读取与真实图片校验，旋转不重复导入。系统解析器与实际导入通过模拟器测试验证后再记录结果；QQ 自定义面板需用户设备确认。
+- 0.1.5（2026-12-10）：补全 QQ / 系统“用其他应用打开”本地图片及通用文件类型入口，兼容 ClipData、运行中接收；有界读取与真实图片校验，旋转不重复导入。`05cf3a2` 的 [Check](https://github.com/ZEntrosein/ohmymeme-archive-android/actions/runs/48393561462) 通过 89 单测、22 Android 测试、Lint 无错误（143 警告），固定证书及覆盖安装数据保留通过；QQ 自定义面板需用户设备确认。
 
 - 0.1.4 起纠正日常安装包签名：固定私钥私下备份、仓库加密 Secrets、公开指纹校验，日常只提供 Release 包。旧临时 Debug 安装需一次卸载迁移；CI 增加模拟器覆盖安装及数据保留验证。
 - `f9431b9` 的 [Check](https://github.com/ZEntrosein/ohmymeme-archive-android/actions/runs/48356875705) 已验证固定证书、Release 覆盖安装及数据标记保留，89 单测和 17 Android 测试通过。
