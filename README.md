@@ -26,7 +26,7 @@
 - 默认 Debug 签名适合临时测试，不保证不同 CI 构建间可覆盖升级；正式发布须配置本分支的固定签名，见 [keystore/README.md](keystore/README.md)。
 - 后续任务及电脑版数据兼容边界见 [ARCHIVE_ROADMAP.md](ARCHIVE_ROADMAP.md)。
 
-0.1.2 验证（2026-12-10）：[Check 构建](https://github.com/ZEntrosein/ohmymeme-archive-android/actions/runs/48342854925) 对提交 `0c103d4` 完成 APK 打包、89 项单元测试、15 项 Android 15 集成测试和 Lint（无错误，143 条警告），覆盖元数据幂等合并、事务回滚、编辑/顺序保留、只读保护、SAF 树 URI 精确读取与按需下载；同时校验包名、签名、导出一致性及截图。测试提供方和样本不在安装包中。真实手机 CD2 授权仍待设备验证；正式发布签名尚未配置。
+0.1.3 验证（2026-12-10）：[Check 构建](https://github.com/ZEntrosein/ohmymeme-archive-android/actions/runs/48351588173) 对提交 `79bd19e` 完成 APK 打包、89 项单元测试、17 项 Android 15 集成测试和 Lint（无错误，143 条警告）。目录复用测试中 800 次文件匹配仅触发 3 次目录查询、0 次逐项查询和 0 次正文读取；还覆盖目录刷新与加载中列表保护。元数据合并、只读保护、APK 签名和导出校验也通过。测试提供方和样本不在安装包中；真实 CD2 网络耗时仍待设备确认，正式发布签名尚未配置。
 
 ## Archive 新增功能
 

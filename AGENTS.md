@@ -7,6 +7,7 @@
 - 初始代码 `d24096b` 的 Check `48305640294` 已通过（84 单测、Lint 无错误），Debug 产物已验证。尚无真机验证，也未配置正式签名 Secrets；不可宣称 Release 发布已验证。
 - 0.1.1 代码 `d66a73d` 的 Check `48314138598` 已通过：84 JVM 单测、8 API 35 集成测试、Lint 无错误、APK 导出/签名/截图校验；已人工查看截图，未做真机验证。后续仅文档提交无需重复运行同一套测试。
 - 0.1.2 代码 `0c103d4` 的 Check `48342854925` 已通过：89 JVM 单测、15 API 35 集成测试，Lint 无错误（143 警告），SAF 路径/零正文预读/只读保护与元数据合并均通过。生产 APK 不含测试提供方/样本，尚未真实 CD2 授权验证。
+- 0.1.3 代码 `79bd19e` 的 Check `48351588173` 全通过：89 JVM 单测、17 API 35 集成测试，Lint 无错误（143 警告）；800 次文件匹配为 3 次目录查询、0 逐项/正文查询，EXTRA_LOADING 保护通过。仅文档变动无需重复跑同一检查，勿将计数结果描述成真实 CD2 耗时倍数。
 - `origin` 为 `https://github.com/ZEntrosein/ohmymeme-archive-android.git`，`upstream` 为官方安卓仓库；不得向上游推送。基线 `f9a283aa1d55fd0735207d0ce80841a362c481dc`，开发分支 `main`。
 - 显示名称 `OhMyMeme Archive`、applicationId `com.zentrosein.ohmymeme.archive`、独立版本 `0.1.3`；namespace/源码包保留 `com.ohmymeme.app`，不批量改名，FileProvider/Shizuku authorities 跟随 applicationId。配置数据自然按独立包隔离，不能覆盖官方数据。
 - 更新源仅 `ZEntrosein/ohmymeme-archive-android`，不安装官方版本。GPL-3.0 和原始历史保留。
