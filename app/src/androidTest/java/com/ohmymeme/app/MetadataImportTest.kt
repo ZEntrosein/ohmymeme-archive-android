@@ -99,4 +99,14 @@ class MetadataImportTest {
             assertEquals("original", image.readText())
         } finally { image.delete(); folder.delete() }
     }
+
+    @Test fun removingPhoneRecordsClearsLinksAndRetainsSourceSnapshots() {
+        db.mergeMetadata(document(), "root", false, { _, _ -> true })
+        val items = db.getAll()
+        db.deleteMeme(items[0].id)
+        assertEquals(1, count("archive_media"))
+        db.deleteMemes(listOf(items[1].id))
+        assertEquals(0, count("archive_media"))
+        assertEquals(1, count("archive_metadata"))
+    }
 }

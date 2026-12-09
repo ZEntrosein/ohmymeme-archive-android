@@ -328,7 +328,12 @@ class MemeDb(context: Context, database: SQLiteDatabase? = null) {
     }
 
     fun deleteMeme(memeId: Long) {
-        db.delete("memes", "id=?", arrayOf(memeId.toString()))
+        db.beginTransaction()
+        try {
+            db.delete("archive_media", "meme_id=?", arrayOf(memeId.toString()))
+            db.delete("memes", "id=?", arrayOf(memeId.toString()))
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
         android.util.Log.d(TAG, "deleteMeme id=$memeId")
     }
 
@@ -338,6 +343,7 @@ class MemeDb(context: Context, database: SQLiteDatabase? = null) {
         val args = ids.map { it.toString() }.toTypedArray()
         db.beginTransaction()
         try {
+            db.delete("archive_media", "meme_id IN ($ph)", args)
             db.delete("memes", "id IN ($ph)", args)
             db.delete("tags", "id NOT IN (SELECT DISTINCT tag_id FROM meme_tags)", null)
             db.setTransactionSuccessful()
@@ -727,6 +733,8 @@ class MemeDb(context: Context, database: SQLiteDatabase? = null) {
     }
 
     fun deleteAll() {
+        db.execSQL("DELETE FROM archive_media")
+        db.execSQL("DELETE FROM archive_metadata")
         db.execSQL("DELETE FROM favorites")
         db.execSQL("DELETE FROM meme_collections")
         db.execSQL("DELETE FROM meme_tags")

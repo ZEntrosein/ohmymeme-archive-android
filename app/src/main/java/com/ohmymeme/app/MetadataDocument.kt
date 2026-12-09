@@ -76,7 +76,7 @@ class MetadataDocument private constructor(val payload: JSONObject) {
                 "请选择电脑版“导出元数据”生成的 JSON 文件，不是数据库或完整备份"
             }
             val document = MetadataDocument(payload)
-            require(document.data.keySet() == fields.keys) { "元数据表不完整或版本不兼容" }
+            require(document.data.keys().asSequence().toSet() == fields.keys) { "元数据表不完整或版本不兼容" }
             var count = 0
             val ids = mutableMapOf<String, Set<Long>>()
             for ((table, columns) in fields) {
@@ -89,7 +89,7 @@ class MetadataDocument private constructor(val payload: JSONObject) {
                     if (table == "memes" && payload.getInt("version") == 1 && !row.has("updated_at")) {
                         row.put("updated_at", row.getString("created_at"))
                     }
-                    require(row.keySet() == columns) { "元数据字段不完整：$table" }
+                    require(row.keys().asSequence().toSet() == columns) { "元数据字段不完整：$table" }
                     for (key in columns) {
                         if (row.isNull(key) && key in nullable) continue
                         val value = row.get(key)
@@ -146,7 +146,7 @@ class MetadataDocument private constructor(val payload: JSONObject) {
         private fun validatePackage(value: Any, depth: Int) {
             require(depth <= 100) { "聊天记录嵌套过深" }
             when (value) {
-                is JSONObject -> for (key in value.keySet()) {
+                is JSONObject -> for (key in value.keys()) {
                     val item = value.get(key)
                     if (key == "local_path" && item != JSONObject.NULL && item != "") {
                         require(item is String)
