@@ -91,6 +91,8 @@
 
 开发产物：`app/build/outputs/apk/debug/OhMyMeme-Archive-Android-{版本}-debug.apk`；配置独立签名后的正式产物在 `release/` 目录。
 
+构建同时保留 Android Studio 使用的标准 APK，另导出 Archive 命名的安装包；重复构建不会把旧版本误当作新产物。
+
 > 本分支不使用官方私有密钥。Debug 无需配置密钥，Release 使用独立固定密钥；没有配置签名的本地 Release 产物带 `-unsigned` 后缀，不能直接安装。
 
 ### 安装

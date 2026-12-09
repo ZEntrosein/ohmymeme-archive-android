@@ -96,7 +96,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: OhMyMeme-Archive-Android-release
-          path: app/build/outputs/apk/release/*.apk
+          path: app/build/outputs/apk/release/OhMyMeme-Archive-Android-*-release.apk
           if-no-files-found: error
 
   publish:

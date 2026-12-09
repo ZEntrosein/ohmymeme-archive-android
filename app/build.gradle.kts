@@ -63,22 +63,20 @@ androidComponents {
     onVariants(selector().all()) { variant ->
         val capName = variant.name.replaceFirstChar { it.uppercase() }
         val apkDir = layout.buildDirectory.dir("outputs/apk/${variant.name}")
-        val renameTask = tasks.register("rename${capName}Apk") {
+        val signingSuffix = if (variant.name == "release" && !hasReleaseSigning) "-unsigned" else ""
+        val exportTask = tasks.register("export${capName}Apk") {
             dependsOn("package${capName}")
             doLast {
                 val dir = apkDir.get().asFile
-                val apk = dir.listFiles { f -> f.isFile && f.extension == "apk" }
-                    ?.firstOrNull() ?: return@doLast
-                val signingSuffix = if (variant.name == "release" && !hasReleaseSigning) "-unsigned" else ""
+                val apk = dir.resolve("app-${variant.name}$signingSuffix.apk")
+                check(apk.isFile) { "Packaged APK not found: $apk" }
                 val target = dir.resolve("OhMyMeme-Archive-Android-$appVersionName-${variant.name}$signingSuffix.apk")
-                if (!apk.name.equals(target.name)) {
-                    apk.renameTo(target)
-                }
+                apk.copyTo(target, overwrite = true)
             }
         }
         tasks.configureEach {
             if (name == "assemble${capName}") {
-                dependsOn(renameTask)
+                dependsOn(exportTask)
             }
         }
     }

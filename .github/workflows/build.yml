@@ -63,5 +63,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: OhMyMeme-Archive-Android-${{ inputs.variant }}
-          path: app/build/outputs/apk/${{ inputs.variant }}/*.apk
+          path: app/build/outputs/apk/${{ inputs.variant }}/OhMyMeme-Archive-Android-*.apk
           if-no-files-found: error

@@ -34,6 +34,8 @@
 
 产物：`app/build/outputs/apk/debug/OhMyMeme-Archive-Android-{appVersionName}-debug.apk`；独立签名的 Release 在 `release/` 目录，后缀为 `-release.apk`。
 
+`exportDebugApk/exportReleaseApk` 复制确定的标准 APK，不移动文件、不改 AGP 的 output-metadata；Android Studio 与 connected 测试继续使用标准产物。CI 校验导出件与元数据所指 APK 一致，上传仅匹配 Archive 文件名。
+
 **本分支使用独立签名，不访问或依赖官方私有密钥。**
 
 - Debug 使用 Android 默认调试密钥，`assembleDebug` 不需要私有配置。不同 CI 运行的默认调试签名可能不同，不能作为稳定更新渠道。

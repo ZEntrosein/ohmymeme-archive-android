@@ -40,6 +40,16 @@ jobs:
           printf '%s\n' "$badging" | grep "^package: name='com.zentrosein.ohmymeme.archive'"
           printf '%s\n' "$badging" | grep "^application-label:'OhMyMeme Archive'"
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "${apk[0]}"
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          folder = Path('app/build/outputs/apk/debug')
+          metadata = json.loads((folder / 'output-metadata.json').read_text())
+          packaged = folder / metadata['elements'][0]['outputFile']
+          branded, = folder.glob('OhMyMeme-Archive-Android-*-debug.apk')
+          assert packaged.is_file(), 'AGP/Android Studio APK is missing'
+          assert hashlib.sha256(packaged.read_bytes()).digest() == hashlib.sha256(branded.read_bytes()).digest()
+          PY
       - name: Upload development APK
         uses: actions/upload-artifact@v4
         with:
@@ -86,7 +96,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: |
-            ./gradlew --no-daemon -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true :app:connectedDebugAndroidTest
+            ./gradlew --no-daemon -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true :app:assembleDebug :app:connectedDebugAndroidTest
             adb exec-out run-as com.zentrosein.ohmymeme.archive cat cache/details-preview.png > app/build/reports/androidTests/details-preview.png
             python3 -c "from pathlib import Path; assert Path('app/build/reports/androidTests/details-preview.png').read_bytes().startswith(bytes([137,80,78,71,13,10,26,10])), 'Invalid screenshot'"
       - name: Upload device test reports
