@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="crash_title">上次运行发生异常</string>
+    <string name="crash_explanation">下方是保存在本机的错误报告，不会自动上传。可以复制并检查后反馈，以定位闪退原因；图库和设置不会被清除。</string>
+    <string name="crash_copy">复制错误报告</string>
+    <string name="crash_retry">清除报告并重试启动</string>
     <string name="drop_title">QQ 拖入验证</string>
     <string name="drop_menu">验证 QQ 拖入（无需 Shizuku）</string>
     <string name="drop_instructions">将本页与 QQ 以小窗或分屏同时显示。长按一张图片或动图并拖进本页，松手后查看结果。本页通过系统临时授权读取文件，无需电脑、Shizuku 或 QQ 插件。</string>

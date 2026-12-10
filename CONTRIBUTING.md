@@ -56,6 +56,12 @@
 
 ## 代码规范
 
+### 启动异常诊断（0.1.8，2026-12-10）
+
+- ArchiveApplication 链接系统未捕获异常处理器，只在内部 filesDir 保存有界错误栈，不读配置、不自动上传；CrashReportActivity 使用平台视图，MainActivity 初始化图库前优先显示已有报告。复制与重试均由用户触发，重试只删除报告。
+- check-apk-upgrade.sh 仅在 qemu 模拟器上执行，校验证书、覆盖安装数据标记及正式包冷启动后卸载测试包；根权限仅用于写升级标记，随后恢复 adb 普通模式。创建标记目录时恢复应用 UID，避免根目录所有权影响启动。正式包检查先于 Debug 集成测试，不能以 Debug 成功代替 Release 启动验证。
+- 跨 UID 拖拽测试等待目标视图完成布局并使用可见区域坐标，记录合成源/目标坐标；测试 APK 及模拟器均不提供 Shizuku 服务。0.1.7 的拖拽测试曾只有 START/ENDED，无 DROP，尚不能写成接收验证已通过。
+
 ### 跨应用拖拽验证（0.1.7，2026-12-10）
 
 - DropProbeActivity 为非导出的独立小窗/分屏 Activity，从导入菜单进入；ACTION_DRAG_STARTED 接收声明类型，ACTION_DROP 才读取 ClipData 并申请 requestDragAndDropPermissions，权限保持至后台有界读取结束后释放。授权返回 null 时仍允许尝试公开资源，不能把 null 直接当作权限失败。

@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Bitmap
+import android.graphics.Rect
 import android.net.Uri
 import android.os.SystemClock
 import android.util.Base64
@@ -64,14 +65,23 @@ class DropProbeTest {
         ContextCompat.registerReceiver(context, receiver, IntentFilter(DragSourceActivity.READY), ContextCompat.RECEIVER_EXPORTED)
         try {
             var endX = 0f; var endY = 0f
+            val layoutDeadline = SystemClock.uptimeMillis() + 5000
+            while (endX == 0f && SystemClock.uptimeMillis() < layoutDeadline) {
+                scenario.onActivity {
+                    val bounds = Rect()
+                    if (it.findViewById<View>(R.id.drop_preview).getGlobalVisibleRect(bounds) && !bounds.isEmpty) {
+                        endX = bounds.exactCenterX(); endY = bounds.exactCenterY()
+                    }
+                }
+                if (endX == 0f) Thread.sleep(50)
+            }
+            assertTrue("Drop destination was not laid out", endX > 0f && endY > 0f)
             scenario.onActivity {
-                val preview = it.findViewById<View>(R.id.drop_preview)
-                val xy = IntArray(2); preview.getLocationOnScreen(xy)
-                endX = xy[0] + preview.width * .75f; endY = xy[1] + preview.height * .75f
                 it.startActivity(Intent().setClassName(instrumentation.context.packageName, DragSourceActivity::class.java.name)
                     .putExtra("grant", grant).putExtra("text", text).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
             assertTrue("Separate source activity did not appear", ready.await(8, TimeUnit.SECONDS))
+            android.util.Log.i("DropProbeTest", "Drag from ($startX,$startY) to ($endX,$endY)")
             val down = SystemClock.uptimeMillis()
             fun inject(action: Int, x: Float, y: Float) {
                 val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0)
