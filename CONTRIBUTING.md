@@ -58,6 +58,7 @@
 
 ### QQ 缓存可视选择（0.1.10，2026-12-10）
 
+- 已验证：`5a58b0b` 的 [Check](https://github.com/ZEntrosein/ohmymeme-archive-android/actions/runs/48510755967) 全通过，103 JVM / 40 Android 测试、Lint（0 错误，171 警告）、固定证书与覆盖安装标记、Release 冷启动均通过。已检查网格和大预览截图；大预览显式设置按窗口计算的图片高度，避免 AlertDialog 中 weight=1 被压到小 GIF 的原始高度，回归检查 12×8 动图也有足够预览空间。生产包无测试组件，真机 Shizuku/QQ 新界面效果仍待用户确认。
 - QqCacheSelection 管理新到旧的稳定排序、目录/搜索交集和跨筛选选中；全选仅影响当前结果。QqCachePicker 负责独立对话框、自适应网格、放大动画与生命周期，MainActivity 保留原导入/转存回调。视图复用先取消请求，迟到的解码结果不能覆盖新项。
 - QqCachePreviewLoader 每个选择器单工作线程、48 项有界队列、8 MiB 位图缓存；只读取可见/预取项，缩略图不超过 192px，格式从魔数识别，放大图独立按需解码。ShizukuBridge.readFile 增加字节上限，缩略图/放大图/导入为 20 MiB，转存仍为 64 MiB；关闭取消请求，无自动入库或长期原件副本。
 - stat 输出 size/TAB/Unix 修改秒/TAB/path，保留旧两列解析；时间不是访问/消息时间。测试涵盖大小上限、筛选和选中、Android toybox 实际格式与带空格/单引号路径、820 项只加载可见缩略图、错后缀 GIF 动画、复用取消、失效/超限反馈。测试只读合成材料及自身缓存，不需要 Shizuku/真实 QQ；CI 导出 qq-picker-preview.png 与 qq-media-preview.png，不能当作真机已通过。

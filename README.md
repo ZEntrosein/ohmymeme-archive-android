@@ -26,6 +26,8 @@
 - 从 0.1.4 起，日常安装包固定使用本分支独立签名，CI 校验证书指纹。Debug 只用于开发/测试，不作为更新渠道。密钥已私下备份并配置仓库 Secrets，见 [keystore/README.md](keystore/README.md)。
 - 后续任务及电脑版数据兼容边界见 [ARCHIVE_ROADMAP.md](ARCHIVE_ROADMAP.md)。
 
+0.1.10 验证（2026-12-10）：提交 `5a58b0b` 的 [Check](https://github.com/ZEntrosein/ohmymeme-archive-android/actions/runs/48510755967) 通过 103 项 JVM 单测、40 项 Android 15 测试和 Lint（无错误，171 条警告）。新增回归覆盖 820 项可见缩略图按需加载、错后缀 GIF 放大播放、小图预览高度、复用取消防错位、缓存时间排序与选中保留，以及本机 toybox 的文件列举。固定签名、覆盖安装数据标记和正式包冷启动通过，两个缓存预览截图已检查，正式包不含测试夹具。真实 QQ 缓存的新预览与导入效果仍待手机确认。
+
 0.1.9 验证（2026-12-10）：提交 `b60e5ab` 的 [Check](https://github.com/ZEntrosein/ohmymeme-archive-android/actions/runs/48497390499) 已通过 97 项 JVM 单测、36 项 Android 15 测试和 Lint（无错误，160 条警告）。覆盖大快照恢复、跨 UID 的临时拖拽授权、多帧 GIF 原字节导入、无权限拒绝及文本链接不下载；固定签名、覆盖安装数据标记和 Release 冷启动检查通过。拖入页截图已检查，正式包不含测试组件。用户已确认修复后主页正常；QQ 实测限制见下方。
 
 0.1.6 验证（2026-12-10）：提交 `101771e` 的 [Check](https://github.com/ZEntrosein/ohmymeme-archive-android/actions/runs/48468868479) 已通过 92 项 JVM 单测、31 项 Android 15 集成测试和 Lint（无错误，156 条警告）。覆盖类别/分组区别、同名路径复用、子树计数、旧快照恢复、删除保留图片、手机归属保护和详情草稿保存；侧栏导航及截图已检查。固定证书和覆盖安装数据标记验证通过，正式包不含测试组件。尚无本轮真机体验验证。

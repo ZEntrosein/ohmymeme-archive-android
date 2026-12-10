@@ -12,6 +12,7 @@
 - 0.1.5 代码 `05cf3a2` 的 Check `48393561462` 全通过：89 JVM 单测、22 Android 测试（含 5 项外部接收测试）、Lint 无错误（143 警告），固定证书/覆盖安装保留数据标记通过，正式 APK 不含测试提供方。原有详情测试的模拟器焦点超时在同一提交复跑通过；不等于 QQ 真机已验证。仅文档变化无需再测。
 - 0.1.6 代码 `101771e` 的 Check `48468868479` 全通过：92 JVM 单测、31 Android 测试、Lint 无错误（156 警告）、固定证书和覆盖安装保留数据标记通过，正式包无测试组件。已查看完整侧栏和详情截图，仍未真机验证；文档修改不重复构建。
 - 0.1.9 代码 `b60e5ab` 的 Check `48497390499` 全通过：97 JVM、36 Android 测试、Lint 无错误（160 警告），固定证书/覆盖安装数据标记/Release 冷启动通过。含大快照恢复及不同 UID 的真实系统拖拽授权、多帧 GIF 原字节导入/无授权拒绝/文本链接不下载，截图已查看，正式包无测试组件。用户确认 HyperOS 真机主页已恢复；QQ 本轮只弹菜单、无法拖出图片、无系统拖拽事件，不能宣称 QQ 拖入可用；文档变动不重复构建。
+- 0.1.10 代码 `5a58b0b` 的 Check `48510755967` 全通过：103 JVM / 40 Android 测试、Lint（0 错误，171 警告）、固定证书、覆盖安装保留标记及 Release 冷启动通过。覆盖 820 项按需缩略图/错后缀 GIF 放大播放/小图预览高度/复用取消/超限失败反馈/真实 toybox stat；已看两个 QQ 预览截图，正式包无测试夹具。真机已确认旧扫描能列 820 文件，新版缩略图与实际导入仍待用户反馈；仅文档修改不再构建。
 - `origin` 为 `https://github.com/ZEntrosein/ohmymeme-archive-android.git`，`upstream` 为官方安卓仓库；不得向上游推送。基线 `f9a283aa1d55fd0735207d0ce80841a362c481dc`，开发分支 `main`。
 - 显示名称 `OhMyMeme Archive`、applicationId `com.zentrosein.ohmymeme.archive`、独立版本 `0.1.10` / versionCode 11；namespace/源码包保留 `com.ohmymeme.app`，不批量改名，FileProvider/Shizuku authorities 跟随 applicationId。配置数据自然按独立包隔离，不能覆盖官方数据。
 - 0.1.4 起日常分发必须为固定签名 Release，Check 不上传临时 Debug 包。固定私钥已备份到维护者本机 `%USERPROFILE%\.android\ohmymeme-archive-signing`，四个 SIGNING_* Secrets 已配置；绝不公开/打印私钥密码，也不可因缺失密钥自动重建。公开指纹见 keystore/release-certificate.sha256，三个构建入口都必须校验。
@@ -113,6 +114,7 @@ Android/data/com.zentrosein.ohmymeme.archive/
 ## 关键实现细节
 
 ### QQ 缓存可视挑选（0.1.10）
+- 大预览必须显式设置按窗口计算的 ImageView 高度（并保持 fitCenter）、对话框 wrap_content，不能恢复为 AlertDialog 内 0dp+weight=1 的组合；该组合曾导致 12×8 GIF 只显示为一个小点。截图与高度回归已确认等比放大，不能只以动画 isRunning 判断预览可用。
 - 用户真机已能扫描到 QQ_Favorite 820 个文件，旧版只显示哈希名无法辨认，未确认实际导入。QqCachePicker 替代 MainActivity 内旧双列表，顶部目录筛选、搜索、可见结果全选，自适应 2～6 列；点击图片大预览，勾选/长按选择，切换筛选保留选中。QqCacheSelection 纯模型便于验证，默认全部+修改时间降序，未知时间置后、路径破同值。
 - Entry.modifiedAt 为 stat %Y 的 Unix 秒，不是最后查看或消息时间，不得用哈希文件名前缀猜测时间。listCommand 每文件一次 stat 输出三列，parseListOutput 兼容旧两列且拒绝空文件。未扩大 QQ 扫描根目录或写入 QQ 缓存。
 - QqCachePreviewLoader 按需从 Shizuku 读取可见/RecyclerView 预取项，单线程、48 项队列、8 MiB 内存位图缓存，不批量物化所有原图。缩略图最长边 192px，魔数识别格式；大预览 ImageDecoder 可播放 AnimatedImageDrawable。ByteReader 仅作为内部测试注入，不接受外部 Intent/新授权入口。所有请求有取消令牌，复用、关闭和销毁时取消，过期结果不回调，预览动画随生命周期停止。
