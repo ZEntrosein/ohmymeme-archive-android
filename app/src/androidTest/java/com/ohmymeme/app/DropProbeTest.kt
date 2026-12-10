@@ -7,7 +7,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Bitmap
 import android.net.Uri
-import android.os.Build
 import android.os.SystemClock
 import android.util.Base64
 import android.view.InputDevice
@@ -15,6 +14,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -61,8 +61,7 @@ class DropProbeTest {
                 startX = intent.getIntExtra("x", 0).toFloat(); startY = intent.getIntExtra("y", 0).toFloat(); ready.countDown()
             }
         }
-        if (Build.VERSION.SDK_INT >= 33) context.registerReceiver(receiver, IntentFilter(DragSourceActivity.READY), Context.RECEIVER_EXPORTED)
-        else @Suppress("DEPRECATION") context.registerReceiver(receiver, IntentFilter(DragSourceActivity.READY))
+        ContextCompat.registerReceiver(context, receiver, IntentFilter(DragSourceActivity.READY), ContextCompat.RECEIVER_EXPORTED)
         try {
             var endX = 0f; var endY = 0f
             scenario.onActivity {
