@@ -60,6 +60,8 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
+        <activity android:name=".DropProbeActivity" android:exported="false" android:resizeableActivity="true" />
+
         <activity
             android:name=".SettingsActivity"
             android:exported="false" />

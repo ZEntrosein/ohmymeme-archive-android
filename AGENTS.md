@@ -12,7 +12,7 @@
 - 0.1.5 代码 `05cf3a2` 的 Check `48393561462` 全通过：89 JVM 单测、22 Android 测试（含 5 项外部接收测试）、Lint 无错误（143 警告），固定证书/覆盖安装保留数据标记通过，正式 APK 不含测试提供方。原有详情测试的模拟器焦点超时在同一提交复跑通过；不等于 QQ 真机已验证。仅文档变化无需再测。
 - 0.1.6 代码 `101771e` 的 Check `48468868479` 全通过：92 JVM 单测、31 Android 测试、Lint 无错误（156 警告）、固定证书和覆盖安装保留数据标记通过，正式包无测试组件。已查看完整侧栏和详情截图，仍未真机验证；文档修改不重复构建。
 - `origin` 为 `https://github.com/ZEntrosein/ohmymeme-archive-android.git`，`upstream` 为官方安卓仓库；不得向上游推送。基线 `f9a283aa1d55fd0735207d0ce80841a362c481dc`，开发分支 `main`。
-- 显示名称 `OhMyMeme Archive`、applicationId `com.zentrosein.ohmymeme.archive`、独立版本 `0.1.6` / versionCode 7；namespace/源码包保留 `com.ohmymeme.app`，不批量改名，FileProvider/Shizuku authorities 跟随 applicationId。配置数据自然按独立包隔离，不能覆盖官方数据。
+- 显示名称 `OhMyMeme Archive`、applicationId `com.zentrosein.ohmymeme.archive`、独立版本 `0.1.7` / versionCode 8；namespace/源码包保留 `com.ohmymeme.app`，不批量改名，FileProvider/Shizuku authorities 跟随 applicationId。配置数据自然按独立包隔离，不能覆盖官方数据。
 - 0.1.4 起日常分发必须为固定签名 Release，Check 不上传临时 Debug 包。固定私钥已备份到维护者本机 `%USERPROFILE%\.android\ohmymeme-archive-signing`，四个 SIGNING_* Secrets 已配置；绝不公开/打印私钥密码，也不可因缺失密钥自动重建。公开指纹见 keystore/release-certificate.sha256，三个构建入口都必须校验。
 - 以后的版本升级必须同时递增 appVersionName 与 versionCode，不能只改显示版本号；始终沿用现有固定签名。
 - 签名 Secrets 仅 main push 的签名 job 或 main 手动 Release/Build 使用，不运行 pull_request_target，不把密钥交给 PR/非 main 代码。临时密钥放 RUNNER_TEMP 并清理，不上传 artifacts。Debug 保留开发用途，不能推荐给日常用户更新。
@@ -110,6 +110,13 @@ Android/data/com.zentrosein.ohmymeme.archive/
   - 转移数据只拷贝 `cache`/`thumbnails` 两个子目录（绝不拷贝 memes.db），成功后删除源子树
 
 ## 关键实现细节
+
+### 拖入验证（0.1.7）
+- DropProbeActivity 从导入菜单进入，独立处理跨应用系统拖拽，不调用 Shizuku、QQ 缓存或电脑桥接，不改主界面原有向外拖拽。DROP 才能读 ClipData；获得 DragAndDropPermissions 后后台读取，finally 释放。授权对象为空也尝试公开资源，读取结果才决定能否访问。
+- IncomingImages.uris(ClipData) 只取直接的 content/file URI；文本、网页、嵌套 Intent 不执行。复用 20 MiB 有界读取，真实格式 + ImageDecoder 验证；GifStructure 无需像素解码地计帧/查结束标记。多帧 GIF 可播放不代表与 QQ 原件完全相同，不得据此宣称源文件完整保真。
+- 临时字节仅内存、旋转/关闭丢弃；手动导入后走现有上限与去重。检测文本可复制并保留，不存 URI、消息内容或账号，限制结果长度；不得自动把拖入测试材料存进图库。
+- 跨 UID 夹具只在测试 APK 注册：DragSourceProvider 为非导出、允许临时 URI 授权；源 Activity 是独立测试 APK 进程，只用 Java/平台库，不能引用目标 APK 的 Kotlin 类。测试以真实触摸触发 startDragAndDrop，验证有授权、无授权和文本链接，不假造授权、不用 adb/root 读取图片。
+- 目标手机红米 11T Pro / QQ 9.2.35.32150；尚未真机验证。交付后需用户先以小窗/分屏试静图再试 GIF，反馈“没有系统事件 / 无文件 / 无权限 / 静态 / 动画”及检测文字；不能把模拟器结果当成 QQ 支持结论。
 
 ### Archive 类别与分组（0.1.6）
 - FolderStore / FolderTree / FolderPicker 分别处理层级数据、纯树结构和可搜索单选类别。类别添加电脑版 categories 表、memes.category_id，集合关系保持多对多；逻辑归属不修改文件位置，archive_media.relative_path 仍为真实只读原件映射。

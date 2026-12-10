@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Archive modifications, ZEntrosein, 2026-12-10. GPL-3.0. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/drop_root" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/drop_title" android:textSize="19sp" android:textStyle="bold" android:textColor="@color/fg" />
+            <Button android:id="@+id/drop_close" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/close" />
+        </LinearLayout>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/drop_instructions" android:textColor="@color/fg_secondary" android:paddingVertical="8dp" />
+        <TextView android:id="@+id/drop_status" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/drop_waiting" android:textColor="@color/accent" android:textSize="16sp" android:paddingVertical="8dp" android:accessibilityLiveRegion="polite" />
+        <ImageView android:id="@+id/drop_preview" android:layout_width="match_parent" android:layout_height="160dp" android:background="@drawable/bg_search" android:scaleType="fitCenter" android:contentDescription="@string/drop_preview_label" />
+        <TextView android:id="@+id/drop_report" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingVertical="12dp" android:textColor="@color/fg" android:textSize="13sp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+            <Button android:id="@+id/drop_reset" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/drop_reset_label" />
+            <Button android:id="@+id/drop_copy" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/drop_copy_label" />
+        </LinearLayout>
+        <Button android:id="@+id/drop_import" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/drop_import_label" android:enabled="false" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/drop_limits" android:textColor="@color/muted" android:textSize="12sp" android:paddingVertical="8dp" />
+    </LinearLayout>
+</ScrollView>

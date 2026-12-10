@@ -2,6 +2,7 @@
 package com.ohmymeme.app
 
 import android.content.Intent
+import android.content.ClipData
 import android.net.Uri
 
 /** Receive local image documents from both system sharing and "open with" choosers. */
@@ -16,10 +17,12 @@ object IncomingImages {
             Intent.ACTION_SEND_MULTIPLE -> intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)?.let { candidates.addAll(it) }
         }
         if (candidates.isEmpty()) {
-            intent.clipData?.let { clip ->
-                for (index in 0 until clip.itemCount) clip.getItemAt(index).uri?.let { candidates.add(it) }
-            }
+            candidates.addAll(uris(intent.clipData))
         }
         return candidates.filter { it.scheme == "content" || it.scheme == "file" }.distinct()
     }
+
+    fun uris(clip: ClipData?): List<Uri> = if (clip == null) emptyList() else
+        (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).uri }
+            .filter { it.scheme == "content" || it.scheme == "file" }.distinct()
 }

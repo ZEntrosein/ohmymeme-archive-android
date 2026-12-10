@@ -56,6 +56,12 @@
 
 ## 代码规范
 
+### 跨应用拖拽验证（0.1.7，2026-12-10）
+
+- DropProbeActivity 为非导出的独立小窗/分屏 Activity，从导入菜单进入；ACTION_DRAG_STARTED 接收声明类型，ACTION_DROP 才读取 ClipData 并申请 requestDragAndDropPermissions，权限保持至后台有界读取结束后释放。授权返回 null 时仍允许尝试公开资源，不能把 null 直接当作权限失败。
+- IncomingImages 共用 content/file URI 提取，不执行嵌套 Intent 或下载文本链接。复用 MemeImporter 的 20 MiB 有界读取；实际魔数/系统解码判别格式，GifStructure 只扫描 GIF 块和帧数，避免为统计帧数解码整段动画。临时图片不持久化、不自动入库，按按钮复用原有导入校验；检测文本不记录原 URI、QQ 号或聊天正文。
+- DragSourceActivity/DragSourceProvider 仅注册在测试 APK，纯 Java/平台库独立进程提供合成双帧 GIF。提供方 exported=false，测试注入真实全局拖拽，比对“有临时授权可读 / 无授权拒绝 / 仅链接不下载”三种情况；不通过 adb 读取文件、Shizuku 或假造 DragEvent 绕过权限。截图为合成图，不能代替 QQ 真机验证。
+
 ### 类别与完整分组层级（0.1.6，2026-12-10）
 
 - `FolderStore` 为 categories/collections 提供按父级定位的路径创建、同级重名校验、重命名和两种删除模式；类别使用电脑版 `categories` 表及 `memes.category_id`，分组保持多对多。删除保留图片；类别成员回到被删根节点的父级。类别批量归属与详情保存使用事务。

@@ -19,9 +19,9 @@ object MemeImporter {
 
     data class ImportResult(val imported: Int, val rejected: Int, val errors: List<String>)
 
-    private class InputTooLarge : Exception()
+    internal class InputTooLarge : Exception()
 
-    private fun readBounded(input: InputStream): ByteArray {
+    internal fun readBounded(input: InputStream): ByteArray {
         val output = ByteArrayOutputStream()
         val buffer = ByteArray(65536)
         while (true) {

@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
+        <activity android:name="com.ohmymeme.app.DragSourceActivity" android:exported="true" android:theme="@android:style/Theme.Material.Dialog.NoActionBar" />
+        <provider android:name="com.ohmymeme.app.DragSourceProvider" android:authorities="com.zentrosein.ohmymeme.archive.test.drag-source" android:exported="false" android:grantUriPermissions="true" />
         <provider
             android:name="com.ohmymeme.app.TestLibraryProvider"
             android:authorities="com.zentrosein.ohmymeme.archive.test.library"

@@ -1786,6 +1786,7 @@ class MainActivity : AppCompatActivity() {
                 R.id.act_import_files -> pickImages()
                 R.id.act_import_album -> pickAlbumImages()
                 R.id.act_import_qq -> startQqImport()
+                R.id.act_import_drag_probe -> settingsLauncher.launch(Intent(this, DropProbeActivity::class.java))
             }
             true
         }

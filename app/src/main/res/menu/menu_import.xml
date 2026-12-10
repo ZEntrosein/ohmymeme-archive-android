@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/act_import_drag_probe" android:title="@string/drop_menu" />
     <item
         android:id="@+id/act_import_files"
         android:title="@string/import_menu_files" />

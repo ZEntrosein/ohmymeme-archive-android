@@ -159,6 +159,8 @@ jobs:
             python3 -c "from pathlib import Path; assert Path('app/build/reports/androidTests/details-preview.png').read_bytes().startswith(bytes([137,80,78,71,13,10,26,10])), 'Invalid screenshot'"
             adb exec-out run-as com.zentrosein.ohmymeme.archive cat cache/folders-preview.png > app/build/reports/androidTests/folders-preview.png
             python3 -c "from pathlib import Path; assert Path('app/build/reports/androidTests/folders-preview.png').read_bytes().startswith(bytes([137,80,78,71,13,10,26,10])), 'Invalid folders screenshot'"
+            adb exec-out run-as com.zentrosein.ohmymeme.archive cat cache/drop-probe-preview.png > app/build/reports/androidTests/drop-probe-preview.png
+            python3 -c "from pathlib import Path; assert Path('app/build/reports/androidTests/drop-probe-preview.png').read_bytes().startswith(bytes([137,80,78,71,13,10,26,10])), 'Invalid drop probe screenshot'"
             if [ "$OMM_TEST_FIXED_SIGNATURE" = 'true' ]; then bash scripts/check-apk-upgrade.sh; fi
       - name: Upload device test reports
         if: always()

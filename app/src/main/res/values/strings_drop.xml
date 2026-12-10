@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="drop_title">QQ 拖入验证</string>
+    <string name="drop_menu">验证 QQ 拖入（无需 Shizuku）</string>
+    <string name="drop_instructions">将本页与 QQ 以小窗或分屏同时显示。长按一张图片或动图并拖进本页，松手后查看结果。本页通过系统临时授权读取文件，无需电脑、Shizuku 或 QQ 插件。</string>
+    <string name="drop_waiting">等待从 QQ 拖入一张图片</string>
+    <string name="drop_no_events">尚未收到系统拖拽事件。若拖动时始终没有变化，请同时检查 QQ 是否能把图片拖出，以及本页是否处于可见的小窗或分屏中。</string>
+    <string name="drop_previous">上次检测结果（本次尚未收到拖拽）：\n%1$s</string>
+    <string name="drop_started">已收到系统拖拽事件</string>
+    <string name="drop_release">已进入接收区域，请松开</string>
+    <string name="drop_left">拖拽已离开本页</string>
+    <string name="drop_types">已收到系统拖拽事件。\n声明类型：%1$s</string>
+    <string name="drop_items">数据项：%1$d，可识别的本地文件：%2$d（一次只验证第一个文件）。</string>
+    <string name="drop_no_file">未提供本地图片文件</string>
+    <string name="drop_no_file_detail">源应用传来的可能是文字、网页链接或其他对象，没有可读取的本地文件 URI。本页不会将它们当作原图，也不会自动下载链接。</string>
+    <string name="drop_reading">已收到文件引用，正在尝试读取…</string>
+    <string name="drop_granted">已取得系统拖拽临时授权。</string>
+    <string name="drop_no_grant">未取得系统拖拽授权对象；仍会尝试读取公开资源。</string>
+    <string name="drop_read_failed">收到文件引用，但读取或解码失败</string>
+    <string name="drop_permission_denied">源应用没有授予文件读取权限，系统拒绝访问；本页不会改用 Shizuku 或扫描 QQ 缓存。</string>
+    <string name="drop_unreadable">无法读取文件正文，可能是源文件不存在或临时引用已失效。</string>
+    <string name="drop_invalid_image">文件正文不是当前可识别的图片格式。</string>
+    <string name="drop_truncated">GIF 文件结构不完整或缺少结束标记，不能将它判定为可用动图。</string>
+    <string name="drop_too_large">文件超过本次检测的 20 MiB 上限。</string>
+    <string name="drop_animation">可播放动画（检测到 %1$s 帧）</string>
+    <string name="drop_static">静态或单帧图片；若 QQ 中在动，源应用可能只传来了封面。</string>
+    <string name="drop_image_info">实际格式：%1$s\n文件大小：%2$s\n原始尺寸：%3$s\n动画检测：%4$s\nSHA-256：%5$s\n读取与系统图片解码成功。若为 GIF，其图像块及结束标记完整；这不证明与 QQ 源文件逐字节一致。</string>
+    <string name="drop_received_animation">已接收到可播放的动画文件</string>
+    <string name="drop_received_static">已接收到可解码的静态或单帧图片</string>
+    <string name="drop_cancelled">本次拖拽结束，没有在本页松手。</string>
+    <string name="drop_preview_label">收到的图片或动图预览</string>
+    <string name="drop_reset_label">重新检测</string>
+    <string name="drop_copy_label">复制检测结果</string>
+    <string name="drop_import_label">将这张图片导入图库</string>
+    <string name="drop_imported">这张图片已导入图库。</string>
+    <string name="drop_duplicate">图库已有相同内容，无需重复导入。</string>
+    <string name="drop_import_limit">接收成功，但超过现有图库导入上限（20 MiB 或任一边 2560px）。</string>
+    <string name="drop_import_failed">接收成功，但导入图库失败；可以重新拖入后再试。</string>
+    <string name="drop_limits">检测不会自动入库。成功接收到动画仅表示源应用交出了可播放的数据，仍需对比 QQ 中的内容、清晰度和播放过程。旋转或关闭页面会清除临时图片，再导入需重新拖入；检测文字会留存，可复制反馈。</string>
+</resources>
