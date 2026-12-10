@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/act_set_category" android:title="@string/category_choose" />
     <item
         android:id="@+id/act_details"
         android:title="@string/ctx_details" />

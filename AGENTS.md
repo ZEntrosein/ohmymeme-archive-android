@@ -2,7 +2,7 @@
 
 ## Archive 分支约束
 
-- 当前已有详情编辑及 CD2/SAF 只读目录接入、电脑版元数据 v1/v2 合并。文件名只读、分类标签属性/文本检索设置仍待移植；类别路径仅展示，完整类别/标签属性/聊天记录在原始快照保留。后续清单见 `ARCHIVE_ROADMAP.md`，不得宣称已完成类别管理、聊天记录浏览/发送或完整双向同步。
+- 当前已有详情编辑、类别/分组层级管理及 CD2/SAF 只读目录接入、电脑版元数据 v1/v2 合并。文件名只读、标签属性/文本检索设置仍待移植；类别支持单归属编辑，但物理路径联动、隐藏/随机页、聊天记录浏览/发送及完整双向同步未实现。后续清单见 `ARCHIVE_ROADMAP.md`。
 - CI 显式安装 platform-tools / SDK 36 / Build Tools 36.0.0；setup-android 默认的旧 tools 包已不可用，不能恢复默认 packages。Check 还验证 APK 的包名、显示名称及签名。
 - 初始代码 `d24096b` 的 Check `48305640294` 已通过（84 单测、Lint 无错误），Debug 产物已验证。尚无真机验证，也未配置正式签名 Secrets；不可宣称 Release 发布已验证。
 - 0.1.1 代码 `d66a73d` 的 Check `48314138598` 已通过：84 JVM 单测、8 API 35 集成测试、Lint 无错误、APK 导出/签名/截图校验；已人工查看截图，未做真机验证。后续仅文档提交无需重复运行同一套测试。
@@ -11,7 +11,7 @@
 - 0.1.4 代码 `f9431b9` 的 Check `48356875705` 全通过：89 单测、17 Android 测试、Lint 无错误（143 警告），固定证书与公开指纹一致，Release 模拟器覆盖安装后数据标记保留。旧 Debug 仍须一次卸载迁移，不能宣称已覆盖它。
 - 0.1.5 代码 `05cf3a2` 的 Check `48393561462` 全通过：89 JVM 单测、22 Android 测试（含 5 项外部接收测试）、Lint 无错误（143 警告），固定证书/覆盖安装保留数据标记通过，正式 APK 不含测试提供方。原有详情测试的模拟器焦点超时在同一提交复跑通过；不等于 QQ 真机已验证。仅文档变化无需再测。
 - `origin` 为 `https://github.com/ZEntrosein/ohmymeme-archive-android.git`，`upstream` 为官方安卓仓库；不得向上游推送。基线 `f9a283aa1d55fd0735207d0ce80841a362c481dc`，开发分支 `main`。
-- 显示名称 `OhMyMeme Archive`、applicationId `com.zentrosein.ohmymeme.archive`、独立版本 `0.1.5` / versionCode 6；namespace/源码包保留 `com.ohmymeme.app`，不批量改名，FileProvider/Shizuku authorities 跟随 applicationId。配置数据自然按独立包隔离，不能覆盖官方数据。
+- 显示名称 `OhMyMeme Archive`、applicationId `com.zentrosein.ohmymeme.archive`、独立版本 `0.1.6` / versionCode 7；namespace/源码包保留 `com.ohmymeme.app`，不批量改名，FileProvider/Shizuku authorities 跟随 applicationId。配置数据自然按独立包隔离，不能覆盖官方数据。
 - 0.1.4 起日常分发必须为固定签名 Release，Check 不上传临时 Debug 包。固定私钥已备份到维护者本机 `%USERPROFILE%\.android\ohmymeme-archive-signing`，四个 SIGNING_* Secrets 已配置；绝不公开/打印私钥密码，也不可因缺失密钥自动重建。公开指纹见 keystore/release-certificate.sha256，三个构建入口都必须校验。
 - 以后的版本升级必须同时递增 appVersionName 与 versionCode，不能只改显示版本号；始终沿用现有固定签名。
 - 签名 Secrets 仅 main push 的签名 job 或 main 手动 Release/Build 使用，不运行 pull_request_target，不把密钥交给 PR/非 main 代码。临时密钥放 RUNNER_TEMP 并清理，不上传 artifacts。Debug 保留开发用途，不能推荐给日常用户更新。
@@ -109,6 +109,13 @@ Android/data/com.zentrosein.ohmymeme.archive/
   - 转移数据只拷贝 `cache`/`thumbnails` 两个子目录（绝不拷贝 memes.db），成功后删除源子树
 
 ## 关键实现细节
+
+### Archive 类别与分组（0.1.6）
+- FolderStore / FolderTree / FolderPicker 分别处理层级数据、纯树结构和可搜索单选类别。类别添加电脑版 categories 表、memes.category_id，集合关系保持多对多；逻辑归属不修改文件位置，archive_media.relative_path 仍为真实只读原件映射。
+- archive_schema 记录一次性的类别快照恢复；已有快照按哈希匹配本机行，不猜同名路径、不重读正文。MetadataMerger 同事务合并类别路径与归属；archive_category_edits 保护本机主动选择和清空，后续导入不会覆盖。删除类别后归属重分配也须写编辑标记。
+- 侧栏 tab 切换不改图库，选条目再切换；空条目与固定入口不因数量为零消失，箭头仅展开/收起且不改变过滤，全部/未分类/未分组不可管理。两类层级均支持 100 级路径创建、同级名称校验及 promote/cascade 删除，不删除图片。
+- 父级过滤递归包含子项，计数对重复成员去重；类别视图与包含后代的父分组禁止子集改全局排序。详情类别草稿需参与变更检查、保存事务和 Bundle 重建。
+- 新测试 FolderTreeTest / FolderDbTest / FolderNavigationTest 及详情类别用例。测试提供方只在测试 APK，UI 测试创建独立临时树并清理，模拟器唤醒配置只作用于 CI。
 
 ### Archive CD2/元数据接入
 - 0.1.3 路径核对必须用每次导入独立的 `ExternalLibrary.Resolver`。每个父目录只 query 一次 document_id/display_name/mime_type，复用条目和缺失结果，不能再通过 DocumentFile.findFile + getName + exists 对每张图片放大请求。目录列表 EXTRA_LOADING 或读取失败不能缓存/当缺失；同目录重名歧义应失败。进度核对/合并分母各为图片数，并显示实际目录数。

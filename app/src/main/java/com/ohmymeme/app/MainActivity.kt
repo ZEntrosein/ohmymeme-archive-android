@@ -62,6 +62,9 @@ class MainActivity : AppCompatActivity() {
     private var currentKeyword = ""
     private var detailMemeIds = longArrayOf()
     private var activeCollectionId: Long? = null
+    private var activeCategoryId: Long? = null
+    private var categoryTab = false
+    private val expandedCategoryIds = mutableSetOf<Long>()
     private val activeTags = mutableSetOf<String>()
     private val expandedSidebarIds = mutableSetOf<Long>()
     private var sortModeEnabled = false
@@ -123,7 +126,7 @@ class MainActivity : AppCompatActivity() {
         private const val EDGE_SWIPE_START_DP = 16
         private const val EDGE_SWIPE_DISTANCE_DP = 64
         // 侧栏宽度 = 内容区宽 × 0.55/(1+0.55)，与旧版 layout_weight 比例一致
-        private const val SIDEBAR_WIDTH_RATIO = 0.55f
+        private const val SIDEBAR_WIDTH_RATIO = 0.86f
         private const val SIDEBAR_ANIM_MS = 180L
         private const val SEARCH_DEBOUNCE_MS = 250L
         private const val WARM_UP_DELAY_MS = 1500L
@@ -180,6 +183,13 @@ class MainActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(this, sidebarBackCallback)
         Shizuku.addRequestPermissionResultListener(qqPermissionListener)
 
+        savedInstanceState?.let {
+            categoryTab = it.getBoolean("category_tab")
+            activeCategoryId = it.getLong("active_category").takeIf { id -> id != 0L }
+            activeCollectionId = it.getLong("active_collection").takeIf { id -> id != 0L }
+            expandedCategoryIds.addAll(it.getLongArray("expanded_categories")?.toList().orEmpty())
+            expandedSidebarIds.addAll(it.getLongArray("expanded_groups")?.toList().orEmpty())
+        }
         setupLogo()
         setupTitleButtons()
         setupBars()
@@ -197,6 +207,15 @@ class MainActivity : AppCompatActivity() {
             Thumbnailer.migrateLegacy(applicationContext)
         }
         warmUpHandler.postDelayed({ ThumbLoader.warmUp(applicationContext) }, WARM_UP_DELAY_MS)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean("category_tab", categoryTab)
+        outState.putLong("active_category", activeCategoryId ?: 0L)
+        outState.putLong("active_collection", activeCollectionId ?: 0L)
+        outState.putLongArray("expanded_categories", expandedCategoryIds.toLongArray())
+        outState.putLongArray("expanded_groups", expandedSidebarIds.toLongArray())
+        super.onSaveInstanceState(outState)
     }
 
     override fun onDestroy() {
@@ -355,6 +374,7 @@ class MainActivity : AppCompatActivity() {
         logo.setOnClickListener {
             activeTags.clear()
             activeCollectionId = null
+            activeCategoryId = null
             val search = findViewById<EditText>(R.id.et_search)
             if (search.text.isNotEmpty()) {
                 search.setText("") // TextWatcher 会置空 keyword 并刷新
@@ -627,6 +647,9 @@ class MainActivity : AppCompatActivity() {
             rv.layoutManager = LinearLayoutManager(this)
             rv.adapter = SidebarTreeAdapter(emptyList(), emptySet())
         }
+        findViewById<View>(R.id.sidebar_groups).setOnClickListener { categoryTab = false; reloadBars() }
+        findViewById<View>(R.id.sidebar_categories).setOnClickListener { categoryTab = true; reloadBars() }
+        findViewById<View>(R.id.sidebar_add).setOnClickListener { promptFolderCreate(categoryTab, null) }
         // 屏幕宽度变化（旋转/分屏）后重算抽屉宽度
         findViewById<View>(R.id.content_root).addOnLayoutChangeListener { _, l, _, r, _, ol, _, or, _ ->
             if (r - l != or - ol) applySidebarWidth()
@@ -638,7 +661,7 @@ class MainActivity : AppCompatActivity() {
     private fun applySidebarWidth() {
         val total = findViewById<View>(R.id.content_root).width
         val base = if (total > 0) total else resources.displayMetrics.widthPixels
-        val width = (base * SIDEBAR_WIDTH_RATIO / (1f + SIDEBAR_WIDTH_RATIO)).toInt()
+        val width = minOf((base * SIDEBAR_WIDTH_RATIO).toInt(), (360 * resources.displayMetrics.density).toInt())
         val panel = findViewById<View>(R.id.sidebar_panel)
         if (panel.layoutParams.width == width) return
         panel.layoutParams = panel.layoutParams.apply { this.width = width }
@@ -664,79 +687,42 @@ class MainActivity : AppCompatActivity() {
 
     private fun reloadBars() {
         val db = MemeDb.get(this)
-        val all = db.getCollections()
-
-        val rows = mutableListOf<SidebarRow>()
-        val favoritesCount = db.count(favoriteOnly = true)
-        if (favoritesCount > 0) {
-            rows.add(
-                SidebarRow(
-                    CollectionEntry(COLLECTION_FAVORITES, getString(R.string.collection_favorites), favoritesCount),
-                    0, false
-                )
-            )
+        val store = db.folders(categoryTab)
+        val nodes = store.nodes()
+        if (activeCategoryId != null && activeCategoryId!! > 0 && !db.folders(true).exists(activeCategoryId!!)) activeCategoryId = null
+        if (activeCollectionId != null && activeCollectionId!! > 0 && !db.folders(false).exists(activeCollectionId!!)) activeCollectionId = null
+        val tree = FolderTree(nodes)
+        val counts = store.counts()
+        val expanded = if (categoryTab) expandedCategoryIds else expandedSidebarIds
+        val selected = if (categoryTab) activeCategoryId else activeCollectionId
+        val rows = mutableListOf(SidebarRow(CollectionEntry(0, getString(R.string.folder_all), db.count()), 0, false))
+        if (categoryTab) {
+            rows.add(SidebarRow(CollectionEntry(-1, getString(R.string.category_unassigned), db.count(categoryId = -1)), 0, false))
+        } else {
+            rows.add(SidebarRow(CollectionEntry(COLLECTION_UNCATEGORIZED, getString(R.string.collection_uncategorized), db.count(uncategorizedOnly = true)), 0, false))
+            rows.add(SidebarRow(CollectionEntry(COLLECTION_FAVORITES, getString(R.string.collection_favorites), db.count(favoriteOnly = true)), 0, false))
+            rows.add(SidebarRow(CollectionEntry(COLLECTION_RECENT, getString(R.string.collection_recent), db.getRecent(10000).size), 0, false))
         }
-        val recentCount = db.getRecent(10000).size
-        if (recentCount > 0) {
-            rows.add(
-                SidebarRow(
-                    CollectionEntry(COLLECTION_RECENT, getString(R.string.collection_recent), recentCount),
-                    0, false
-                )
-            )
+        val labels = tree.labels()
+        for (row in tree.rows(expanded)) rows.add(SidebarRow(
+            CollectionEntry(row.node.id, row.node.name, counts[row.node.id] ?: 0, row.hasChildren, labels[row.node.id].orEmpty()),
+            row.depth, row.expanded))
+        val activeIds = if ((categoryTab && activeCollectionId == null) || (!categoryTab && activeCategoryId == null))
+            setOf(selected ?: 0L) else emptySet()
+        findViewById<RecyclerView>(R.id.rv_sidebar).adapter = SidebarTreeAdapter(rows, activeIds).apply {
+            onItemClick = { row -> toggleSidebarRow(row) }
+            onItemLongClick = { v, row -> if (categoryTab) showFolderMenu(v, row.entry, true) else showCollectionMenu(v, row.entry) }
+            onToggleExpand = { row -> toggleSidebarExpand(row) }
         }
-        if (ConfigStore.get(this).optBoolean("show_uncategorized", true)) {
-            val uncategorizedCount = db.count(uncategorizedOnly = true)
-            if (uncategorizedCount > 0) {
-                rows.add(
-                    SidebarRow(
-                        CollectionEntry(
-                            COLLECTION_UNCATEGORIZED,
-                            getString(R.string.collection_uncategorized),
-                            uncategorizedCount
-                        ),
-                        0, false
-                    )
-                )
-            }
+        findViewById<TextView>(R.id.sidebar_groups).apply {
+            setTextColor(getColor(if (!categoryTab) R.color.accent else R.color.fg_secondary))
+            setBackgroundResource(if (!categoryTab) R.drawable.bg_sidebar_item_active else 0)
         }
-
-        fun buildTree(parentId: Long?): List<CollectionNode> {
-            return all
-                .filter { c -> if (parentId == null) c.parentId == null || c.parentId == 0L else c.parentId == parentId }
-                .map { c ->
-                    val kids = buildTree(c.id)
-                    CollectionNode(
-                        CollectionEntry(c.id, c.name, db.count(collectionId = c.id), kids.isNotEmpty()),
-                        kids
-                    )
-                }
+        findViewById<TextView>(R.id.sidebar_categories).apply {
+            setTextColor(getColor(if (categoryTab) R.color.accent else R.color.fg_secondary))
+            setBackgroundResource(if (categoryTab) R.drawable.bg_sidebar_item_active else 0)
         }
-        val activePath = computeActivePath(all)
-        fun emit(node: CollectionNode, depth: Int) {
-            if (node.entry.count == 0 && node.children.isEmpty()) return
-            val expanded = expandedSidebarIds.contains(node.entry.id) ||
-                activeCollectionId == node.entry.id || activePath.contains(node.entry.id)
-            if (expanded) expandedSidebarIds.add(node.entry.id)
-            rows.add(SidebarRow(node.entry, depth, node.entry.hasChildren && expanded))
-            if (node.children.isNotEmpty() && expanded) {
-                node.children.forEach { emit(it, depth + 1) }
-            }
-        }
-        buildTree(null).forEach { emit(it, 0) }
-
-        if (activeCollectionId != null && rows.none { it.entry.id == activeCollectionId }) {
-            activeCollectionId = null
-        }
-        val activeIds = rows.filter {
-            it.entry.id == activeCollectionId || activePath.contains(it.entry.id)
-        }.map { it.entry.id }.toSet()
-        findViewById<RecyclerView>(R.id.rv_sidebar).adapter =
-            SidebarTreeAdapter(rows, activeIds).apply {
-                onItemClick = { row -> toggleSidebarRow(row) }
-                onItemLongClick = { v, row -> showCollectionMenu(v, row.entry) }
-                onToggleExpand = { row -> toggleSidebarExpand(row) }
-            }
+        findViewById<TextView>(R.id.sidebar_hint).setText(if (categoryTab) R.string.category_hint else R.string.group_hint)
 
         val allTags = db.getAllTags()
         findViewById<RecyclerView>(R.id.rv_tags).let { rv ->
@@ -921,6 +907,7 @@ class MainActivity : AppCompatActivity() {
         }
         findViewById<View>(R.id.btn_manage_delete).setOnClickListener { batchDelete() }
         findViewById<View>(R.id.btn_manage_add_collection).setOnClickListener { batchAddToCollection() }
+        findViewById<View>(R.id.btn_manage_category).setOnClickListener { chooseCategory(selectedIds.toList()) }
         findViewById<View>(R.id.btn_manage_tag).setOnClickListener { batchTag() }
     }
 
@@ -991,7 +978,7 @@ class MainActivity : AppCompatActivity() {
         executor.execute {
             val existing = MemeDb.get(this).getCollections()
                 .filter { it.id > 0 }
-                .map { CollectionEntry(it.id, it.name, 0) }
+                .let { groupEntries(it) }
             runOnUiThread {
                 val dialog = AlertDialog.Builder(this)
                     .setTitle(R.string.manage_add_to_collection)
@@ -1039,15 +1026,22 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun toggleSidebarRow(row: SidebarRow) {
-        if (row.entry.hasChildren) expandedSidebarIds.add(row.entry.id)
-        activeCollectionId = if (activeCollectionId == row.entry.id) null else row.entry.id
+        val expanded = if (categoryTab) expandedCategoryIds else expandedSidebarIds
+        if (row.entry.hasChildren) expanded.add(row.entry.id)
+        if (categoryTab) {
+            activeCategoryId = row.entry.id.takeIf { it != 0L }
+            activeCollectionId = null
+        } else {
+            activeCollectionId = row.entry.id.takeIf { it != 0L }
+            activeCategoryId = null
+        }
         reloadData()
     }
 
     private fun toggleSidebarExpand(row: SidebarRow) {
-        val id = row.entry.id
-        if (expandedSidebarIds.contains(id)) expandedSidebarIds.remove(id) else expandedSidebarIds.add(id)
-        reloadData()
+        val expanded = if (categoryTab) expandedCategoryIds else expandedSidebarIds
+        if (!expanded.add(row.entry.id)) expanded.remove(row.entry.id)
+        reloadBars()
     }
 
     private fun toggleTag(tag: String) {
@@ -1055,37 +1049,74 @@ class MainActivity : AppCompatActivity() {
         reloadData()
     }
 
-    private fun computeActivePath(all: List<MemeDb.Collection>): Set<Long> {
-        val path = mutableSetOf<Long>()
-        var cur = activeCollectionId ?: return path
-        var guard = 0
-        while (cur > 0 && guard++ < 16) {
-            val parent = all.firstOrNull { it.id == cur }?.parentId
-            if (parent == null || parent == 0L) break
-            path.add(parent)
-            cur = parent
-        }
-        return path
+    private fun showCollectionMenu(anchor: View, entry: CollectionEntry) {
+        if (entry.id == COLLECTION_RECENT) showClearRecentMenu(anchor)
+        else showFolderMenu(anchor, entry, false)
     }
 
-    private fun showCollectionMenu(anchor: View, entry: CollectionEntry) {
-        if (entry.id == COLLECTION_RECENT) {
-            showClearRecentMenu(anchor)
-            return
+    private fun folderTask(after: () -> Unit = {}, action: () -> Unit) {
+        executor.execute {
+            try { action(); runOnUiThread { after(); reloadData() } }
+            catch (e: Exception) { runOnUiThread { toast(e.message ?: getString(R.string.folder_failed)) } }
         }
+    }
+
+    private fun promptFolderCreate(category: Boolean, parent: Long?) {
+        val input = EditText(this).apply { hint = getString(R.string.folder_path_hint); setSingleLine(true) }
+        AlertDialog.Builder(this).setTitle(if (category) R.string.category_new else R.string.group_new)
+            .setView(input).setPositiveButton(R.string.ok) { _, _ ->
+                folderTask { MemeDb.get(this).folders(category).create(input.text.toString(), parent) }
+            }.setNegativeButton(R.string.cancel, null).show()
+    }
+
+    private fun showFolderMenu(anchor: View, entry: CollectionEntry, category: Boolean) {
         if (entry.id <= 0) return
         val popup = PopupMenu(this, anchor)
-        popup.menuInflater.inflate(R.menu.menu_collection, popup.menu)
-        popup.menu.findItem(R.id.act_clear_recent).isVisible = false
-        popup.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
-                R.id.act_new_subcollection -> promptCreateSubcollection(entry)
-                R.id.act_rename_collection -> promptRenameCollection(entry)
-                R.id.act_delete_collection -> promptDeleteCollection(entry)
+        popup.menu.add(0, 1, 0, R.string.folder_new_child)
+        popup.menu.add(0, 2, 1, R.string.ctx_rename)
+        popup.menu.add(0, 3, 2, R.string.ctx_delete)
+        popup.setOnMenuItemClickListener {
+            when (it.itemId) {
+                1 -> promptFolderCreate(category, entry.id)
+                2 -> {
+                    val input = EditText(this).apply { setText(entry.name); setSingleLine(true) }
+                    AlertDialog.Builder(this).setTitle(R.string.ctx_rename).setView(input)
+                        .setPositiveButton(R.string.ok) { _, _ -> folderTask { MemeDb.get(this).folders(category).rename(entry.id, input.text.toString()) } }
+                        .setNegativeButton(R.string.cancel, null).show()
+                }
+                3 -> AlertDialog.Builder(this).setTitle(getString(R.string.folder_delete_title, entry.name))
+                    .setItems(arrayOf(getString(R.string.folder_delete_promote), getString(R.string.folder_delete_cascade))) { _, which ->
+                        folderTask { MemeDb.get(this).folders(category).delete(entry.id, which == 1) }
+                    }.setNegativeButton(R.string.cancel, null).show()
             }
             true
         }
         popup.show()
+    }
+
+    private fun chooseCategory(ids: List<Long>) {
+        if (ids.isEmpty()) return
+        executor.execute {
+            val store = MemeDb.get(this).folders(true)
+            val labels = FolderTree(store.nodes()).labels()
+            val selected = if (ids.size == 1) store.category(ids.first()) else null
+            runOnUiThread {
+                FolderPicker.show(this, labels, selected) { category ->
+                    folderTask(after = {
+                        selectedIds.removeAll(ids.toSet())
+                        if (selectedIds.isEmpty()) manageMode = false
+                        updateManageBar()
+                    }) {
+                        MemeDb.get(this).folders(true).assign(ids, category)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun groupEntries(rows: List<MemeDb.Collection>): List<CollectionEntry> {
+        val labels = FolderTree(rows.map { FolderTree.Node(it.id, it.name, it.parentId, it.sortOrder) }).labels()
+        return rows.map { CollectionEntry(it.id, labels.getValue(it.id), 0) }
     }
 
     private fun showClearRecentMenu(anchor: View) {
@@ -1103,57 +1134,6 @@ class MainActivity : AppCompatActivity() {
         popup.show()
     }
 
-    private fun promptRenameCollection(entry: CollectionEntry) {
-        val input = EditText(this)
-        input.setText(entry.name)
-        input.hint = getString(R.string.rename_hint)
-        AlertDialog.Builder(this)
-            .setTitle(getString(R.string.rename_collection_dialog_title))
-            .setView(input)
-            .setPositiveButton(getString(R.string.ok)) { _, _ ->
-                val name = input.text.toString().trim()
-                if (name.isEmpty()) {
-                    toast(getString(R.string.input_empty))
-                    return@setPositiveButton
-                }
-                executor.execute {
-                    MemeDb.get(this).renameCollection(entry.id, name)
-                    runOnUiThread {
-                        toast(getString(R.string.collection_renamed))
-                        reloadData()
-                    }
-                }
-            }
-            .setNegativeButton(getString(R.string.cancel), null)
-            .show()
-    }
-
-    private fun promptDeleteCollection(entry: CollectionEntry) {
-        AlertDialog.Builder(this)
-            .setTitle(getString(R.string.ctx_delete_collection))
-            .setMessage(getString(R.string.delete_collection_confirm_message, entry.name))
-            .setPositiveButton(getString(R.string.ok)) { _, _ ->
-                executor.execute {
-                    val db = MemeDb.get(this)
-                    val parentId = db.getCollections().firstOrNull { it.id == entry.id }
-                        ?.parentId?.takeIf { it != 0L }
-                    val members = db.search(collectionId = entry.id, offset = 0, limit = 10000)
-                    for (m in members) {
-                        if (parentId != null) db.addToCollection(m.id, parentId)
-                    }
-                    db.deleteCollection(entry.id)
-                    val nextActive = if (activeCollectionId == entry.id) parentId else activeCollectionId
-                    runOnUiThread {
-                        activeCollectionId = nextActive
-                        toast(getString(R.string.collection_deleted))
-                        reloadData()
-                    }
-                }
-            }
-            .setNegativeButton(getString(R.string.cancel), null)
-            .show()
-    }
-
     private fun promptClearRecent() {
         AlertDialog.Builder(this)
             .setTitle(getString(R.string.clear_recent_confirm_title))
@@ -1164,35 +1144,6 @@ class MainActivity : AppCompatActivity() {
                     runOnUiThread {
                         if (activeCollectionId == COLLECTION_RECENT) activeCollectionId = null
                         toast(getString(R.string.recent_cleared))
-                        reloadData()
-                    }
-                }
-            }
-            .setNegativeButton(getString(R.string.cancel), null)
-            .show()
-    }
-
-    private fun promptCreateSubcollection(entry: CollectionEntry) {
-        val db = MemeDb.get(this)
-        if (db.getCollectionDepth(entry.id) >= 1) {
-            toast(getString(R.string.subcollection_depth_limit))
-            return
-        }
-        val input = EditText(this)
-        input.hint = getString(R.string.add_collection_hint)
-        AlertDialog.Builder(this)
-            .setTitle(getString(R.string.new_subcollection_title))
-            .setView(input)
-            .setPositiveButton(getString(R.string.ok)) { _, _ ->
-                val name = input.text.toString().trim()
-                if (name.isEmpty()) {
-                    toast(getString(R.string.input_empty))
-                    return@setPositiveButton
-                }
-                executor.execute {
-                    MemeDb.get(this).createCollection(name, entry.id)
-                    runOnUiThread {
-                        toast(getString(R.string.subcollection_created))
                         reloadData()
                     }
                 }
@@ -1246,10 +1197,6 @@ class MainActivity : AppCompatActivity() {
                 }
                 executor.execute {
                     val db = MemeDb.get(this)
-                    if (db.getCollectionDepth(parentId) >= 1) {
-                        runOnUiThread { toast(getString(R.string.subcollection_depth_limit)) }
-                        return@execute
-                    }
                     val cid = db.createCollection(name, parentId)
                     db.addToCollection(meme.id, cid)
                     runOnUiThread {
@@ -1269,7 +1216,7 @@ class MainActivity : AppCompatActivity() {
     private fun viewKeyOf(keyword: String, collectionId: Long?, tags: List<String>, sortMode: String): String {
         val key = StringBuilder()
         key.append(keyword.length).append(':').append(keyword).append('|')
-        key.append(collectionId ?: "none").append('|')
+        key.append(collectionId ?: "none").append('|').append(activeCategoryId ?: "none").append('|')
         tags.sorted().forEach { key.append(it.length).append(':').append(it) }
         key.append('|').append(sortMode)
         return key.toString()
@@ -1279,6 +1226,7 @@ class MainActivity : AppCompatActivity() {
         reloadBars()
         val keyword = currentKeyword
         val collectionId = activeCollectionId
+        val categoryId = activeCategoryId
         val tags = activeTags.toList()
         val sortMode = currentSortMode()
         val viewKey = viewKeyOf(keyword, collectionId, tags, sortMode)
@@ -1290,6 +1238,7 @@ class MainActivity : AppCompatActivity() {
         executor.execute {
             val db = MemeDb.get(this)
             val memes = when {
+                categoryId != null -> db.search(keyword = keyword, tags = tags, categoryId = categoryId, limit = 10000)
                 collectionId == COLLECTION_FAVORITES -> db.search(
                     keyword = keyword,
                     tags = tags,
@@ -1322,7 +1271,7 @@ class MainActivity : AppCompatActivity() {
             android.util.Log.d(TAG, "reloadData got ${memes.size} memes keyword='$keyword'")
             var display = memes
             val cloudDirect = ConfigStore.get(this).optBoolean("cloud_direct", true)
-            if (cloudDirect && keyword.isEmpty() && tags.isEmpty() && collectionId == null) {
+            if (cloudDirect && keyword.isEmpty() && tags.isEmpty() && collectionId == null && categoryId == null) {
                 val cloud = try {
                     CloudSync.cloudRows(this)
                 } catch (e: Exception) {
@@ -1357,7 +1306,8 @@ class MainActivity : AppCompatActivity() {
                     rv.setPadding(12, 12, 12, if (manageMode) 76 else 12)
                     (rv.getTag(R.id.tag_sort_helper) as? ItemTouchHelper)?.attachToRecyclerView(null)
                     rv.setTag(R.id.tag_sort_helper, null)
-                    val canOrder = (manageMode || sortModeEnabled) && rows.size >= 2
+                    val canOrder = (manageMode || sortModeEnabled) && rows.size >= 2 && categoryId == null &&
+                        (collectionId == null || (collectionId > 0 && db.getChildCollections(collectionId).isEmpty()))
                     val adapter = MemeGridAdapter(this, rows, canOrder, manageMode, selectedIds).apply {
                         onItemClick = { _, meme -> onMemeClick(meme) }
                         onSelectToggle = { meme, pos -> toggleSelect(meme, pos) }
@@ -1456,6 +1406,7 @@ class MainActivity : AppCompatActivity() {
                 R.id.act_favorite -> toggleFavorite(meme)
                 R.id.act_tag -> promptEditTags(meme)
                 R.id.act_add_collection -> promptAddCollection(meme)
+                R.id.act_set_category -> chooseCategory(listOf(meme.id))
                 R.id.act_add_subgroup -> promptAddToSubgroup(meme)
                 R.id.act_remove_collection -> removeFromCollection(meme)
                 R.id.act_remove_recent -> removeFromRecent(meme)
@@ -1604,23 +1555,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun removeFromCollection(meme: Meme) {
-        val cid = activeCollectionId ?: return
-        if (cid <= 0) return
-        executor.execute {
-            val db = MemeDb.get(this)
-            db.removeFromCollection(meme.id, cid)
-            val parentId = db.getCollections().firstOrNull { it.id == cid }
-                ?.parentId?.takeIf { it != 0L }
-            if (parentId != null) db.addToCollection(meme.id, parentId)
-            val empty = db.count(collectionId = cid) == 0
-            if (empty) db.deleteCollection(cid)
-            val nextActive = if (empty) parentId else cid
-            runOnUiThread {
-                activeCollectionId = nextActive
-                toast(getString(R.string.removed_from_collection))
-                reloadData()
-            }
-        }
+        val cid = activeCollectionId?.takeIf { it > 0 } ?: return
+        folderTask { MemeDb.get(this).removeFromCollection(meme.id, cid) }
     }
 
     private fun promptAddCollection(meme: Meme) {
@@ -1631,7 +1567,7 @@ class MainActivity : AppCompatActivity() {
         executor.execute {
             val existing = MemeDb.get(this).getCollections()
                 .filter { it.id > 0 }
-                .map { CollectionEntry(it.id, it.name, 0) }
+                .let { groupEntries(it) }
             runOnUiThread {
                 val dialog = AlertDialog.Builder(this)
                     .setTitle(R.string.add_collection_dialog_title)

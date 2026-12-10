@@ -44,6 +44,29 @@ class MemeDetailsActivityTest {
         StoragePaths.cacheDir(context).child(filename).delete()
     }
 
+    @Test fun categorySelectionSurvivesRotationAndSavesOnlyOnConfirmation() {
+        val db = MemeDb.get(context)
+        val rootName = "category-${UUID.randomUUID()}"
+        val category = db.folders(true).create("$rootName/子类别")
+        val root = db.folders(true).nodes().first { it.name == rootName }.id
+        try {
+            launch().use { scenario ->
+                awaitReady(scenario, "原标题")
+                onView(withId(R.id.details_category)).perform(scrollTo(), click())
+                onView(withText("$rootName / 子类别")).perform(click())
+                onView(withText(R.string.ok)).perform(click())
+                assertNull(db.getMemeDetails(id)!!.categoryId)
+                scenario.recreate()
+                awaitReady(scenario, "原标题")
+                onView(withId(R.id.details_category)).check(matches(withText("$rootName / 子类别")))
+                onView(withId(R.id.details_save)).perform(click())
+                val end = System.currentTimeMillis() + 10000
+                while (db.getMemeDetails(id)!!.categoryId != category && System.currentTimeMillis() < end) Thread.sleep(50)
+                assertEquals(category, db.getMemeDetails(id)!!.categoryId)
+            }
+        } finally { db.folders(true).delete(root, true) }
+    }
+
     private fun launch(nextId: Long? = null): ActivityScenario<MemeDetailsActivity> = ActivityScenario.launch(
         Intent(context, MemeDetailsActivity::class.java).apply {
             putExtra(MemeDetailsActivity.EXTRA_MEME_ID, id)

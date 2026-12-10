@@ -11,8 +11,8 @@
 
     <TextView
         android:id="@+id/tv_sidebar_arrow"
-        android:layout_width="16dp"
-        android:layout_height="wrap_content"
+        android:layout_width="32dp"
+        android:layout_height="40dp"
         android:gravity="center"
         android:textColor="@color/muted"
         android:textSize="10sp" />
@@ -23,7 +23,7 @@
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:ellipsize="end"
-        android:maxLines="1"
+        android:maxLines="2"
         android:textColor="@color/fg_secondary"
-        android:textSize="12.5sp" />
+        android:textSize="14sp" />
 </LinearLayout>

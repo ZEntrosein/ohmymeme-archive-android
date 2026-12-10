@@ -10,12 +10,8 @@ data class CollectionEntry(
     val id: Long,
     val name: String,
     val count: Int,
-    val hasChildren: Boolean = false
-)
-
-data class CollectionNode(
-    val entry: CollectionEntry,
-    val children: List<CollectionNode>
+    val hasChildren: Boolean = false,
+    val path: String = name
 )
 
 data class SidebarRow(
@@ -50,6 +46,8 @@ class SidebarTreeAdapter(
         var label = row.entry.name
         if (row.entry.count > 0) label += " (${row.entry.count})"
         name.text = label
+        holder.itemView.tooltipText = row.entry.path
+        holder.itemView.contentDescription = row.entry.path
         name.setTextColor(
             holder.itemView.context.getColor(if (active) R.color.accent else R.color.fg_secondary)
         )
@@ -59,7 +57,7 @@ class SidebarTreeAdapter(
             ""
         }
         holder.itemView.setPadding(
-            (12 + row.depth * 16).dp(holder.itemView),
+            (8 + row.depth.coerceAtMost(8) * 12).dp(holder.itemView),
             holder.itemView.paddingTop,
             10,
             holder.itemView.paddingBottom

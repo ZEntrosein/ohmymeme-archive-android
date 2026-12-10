@@ -342,6 +342,14 @@
                     android:text="@string/manage_add_to_collection"
                     android:textColor="@color/accent"
                     android:textSize="12.5sp" />
+                <TextView
+                    android:id="@+id/btn_manage_category"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_title_btn"
+                    android:padding="8dp"
+                    android:text="@string/category_choose"
+                    android:textColor="@color/accent" />
             </LinearLayout>
         </FrameLayout>
 
@@ -361,13 +369,21 @@
             android:layout_height="match_parent"
             android:layout_gravity="start"
             android:background="@drawable/bg_sidebar_panel"
-            android:orientation="horizontal"
+            android:orientation="vertical"
             android:visibility="gone">
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:padding="8dp">
+                <TextView android:id="@+id/sidebar_groups" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:gravity="center" android:text="@string/folder_groups" android:textColor="@color/fg" android:textSize="15sp" />
+                <TextView android:id="@+id/sidebar_categories" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:gravity="center" android:text="@string/folder_categories" android:textColor="@color/fg" android:textSize="15sp" />
+                <TextView android:id="@+id/sidebar_add" android:layout_width="48dp" android:layout_height="48dp" android:gravity="center" android:text="+" android:textColor="@color/accent" android:textSize="24sp" android:contentDescription="@string/folder_new_child" />
+            </LinearLayout>
+            <TextView android:id="@+id/sidebar_hint" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="16dp" android:paddingBottom="8dp" android:textColor="@color/muted" android:text="@string/group_hint" android:textSize="12sp" />
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rv_sidebar"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
                 android:clipToPadding="false"
                 android:overScrollMode="never"
                 android:paddingTop="4dp"

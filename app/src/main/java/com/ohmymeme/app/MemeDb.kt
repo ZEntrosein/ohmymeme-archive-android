@@ -202,6 +202,21 @@ class MemeDb(context: Context, database: SQLiteDatabase? = null) {
         migrateColumns()
         db.execSQL("CREATE TABLE IF NOT EXISTS archive_media (meme_id INTEGER PRIMARY KEY REFERENCES memes(id) ON DELETE CASCADE, root_uri TEXT NOT NULL, relative_path TEXT NOT NULL, category_path TEXT NOT NULL)")
         db.execSQL("CREATE TABLE IF NOT EXISTS archive_metadata (root_uri TEXT NOT NULL, digest TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(root_uri,digest))")
+        db.execSQL("CREATE TABLE IF NOT EXISTS categories (id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL COLLATE NOCASE,parent_id INTEGER DEFAULT NULL REFERENCES categories(id) ON DELETE CASCADE,sort_order INTEGER DEFAULT 0)")
+        val hasCategory = db.rawQuery("PRAGMA table_info(memes)", null).use { c ->
+            var found = false
+            while (c.moveToNext()) if (c.getString(1) == "category_id") found = true
+            found
+        }
+        if (!hasCategory) db.execSQL("ALTER TABLE memes ADD COLUMN category_id INTEGER DEFAULT NULL REFERENCES categories(id) ON DELETE SET NULL")
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_memes_category ON memes(category_id)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_categories_order ON categories(sort_order)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_collections_order ON collections(sort_order)")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS idx_categories_sibling ON categories(COALESCE(parent_id,0),name COLLATE NOCASE)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_collections_sibling ON collections(COALESCE(parent_id,0),name COLLATE NOCASE)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS archive_category_edits (meme_id INTEGER PRIMARY KEY REFERENCES memes(id) ON DELETE CASCADE)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS archive_schema (name TEXT PRIMARY KEY)")
+        folders(true).restoreSnapshots()
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_memes_stego ON memes(stego_of_hash)")
     }
 
@@ -247,7 +262,7 @@ class MemeDb(context: Context, database: SQLiteDatabase? = null) {
         val collections = db.rawQuery(
             "SELECT collection_id FROM meme_collections WHERE meme_id=?", arrayOf(memeId.toString())
         ).use { cur -> buildSet { while (cur.moveToNext()) add(cur.getLong(0)) } }
-        return MemeDetails(meme, text[0], text[1], text[2], text[3], getMemeTags(memeId), collections)
+        return MemeDetails(meme, text[0], text[1], text[2], text[3], getMemeTags(memeId), collections, folders(true).category(memeId))
     }
 
     fun externalMedia(filename: String): Pair<String, String>? = db.rawQuery(
@@ -258,6 +273,8 @@ class MemeDb(context: Context, database: SQLiteDatabase? = null) {
     fun externalCategory(memeId: Long): String = db.rawQuery(
         "SELECT category_path FROM archive_media WHERE meme_id=?", arrayOf(memeId.toString())
     ).use { if (it.moveToFirst()) it.getString(0) else "" }
+
+    fun folders(categories: Boolean) = FolderStore(db, categories)
 
     fun mergeMetadata(document: MetadataDocument, root: String, overwrite: Boolean,
                       available: (org.json.JSONObject, String) -> Boolean,
@@ -280,6 +297,7 @@ class MemeDb(context: Context, database: SQLiteDatabase? = null) {
                 arrayOf(draft.title.trim(), draft.description, draft.imageText, memeId)
             )
             setMemeTags(memeId, draft.tags.toList())
+            if (folders(true).category(memeId) != draft.categoryId) folders(true).assign(listOf(memeId), draft.categoryId)
             val previous = getMemeDetails(memeId)!!.collectionIds
             (previous - draft.collectionIds).forEach { removeFromCollection(memeId, it) }
             (draft.collectionIds - previous).forEach { id ->
@@ -477,14 +495,7 @@ class MemeDb(context: Context, database: SQLiteDatabase? = null) {
     }
 
     fun createCollection(name: String, parentId: Long? = null): Long {
-        val values = ContentValues().apply {
-            put("name", name)
-            if (parentId != null) put("parent_id", parentId)
-        }
-        db.insert("collections", null, values)
-        db.rawQuery("SELECT id FROM collections WHERE name=?", arrayOf(name)).use { cur ->
-            return if (cur.moveToFirst()) cur.getLong(0) else -1L
-        }
+        return folders(false).create(name, parentId)
     }
 
     fun addToCollection(memeId: Long, collectionId: Long) {
@@ -552,12 +563,11 @@ class MemeDb(context: Context, database: SQLiteDatabase? = null) {
     }
 
     fun deleteCollection(collectionId: Long) {
-        db.delete("meme_collections", "collection_id=?", arrayOf(collectionId.toString()))
-        db.delete("collections", "id=?", arrayOf(collectionId.toString()))
+        folders(false).delete(collectionId, true)
     }
 
     fun renameCollection(collectionId: Long, newName: String) {
-        db.execSQL("UPDATE collections SET name=? WHERE id=?", arrayOf(newName, collectionId))
+        folders(false).rename(collectionId, newName)
     }
 
     fun search(
@@ -567,7 +577,8 @@ class MemeDb(context: Context, database: SQLiteDatabase? = null) {
         favoriteOnly: Boolean = false,
         uncategorizedOnly: Boolean = false,
         offset: Int = 0,
-        limit: Int = 100
+        limit: Int = 100,
+        categoryId: Long? = null
     ): List<Meme> {
         val where = mutableListOf("(m.stego_of_hash IS NULL OR m.stego_of_hash = '')")
         val params = mutableListOf<String>()
@@ -595,8 +606,16 @@ class MemeDb(context: Context, database: SQLiteDatabase? = null) {
         }
 
         if (collectionId != null) {
-            where.add("m.id IN (SELECT mc.meme_id FROM meme_collections mc WHERE mc.collection_id = ?)")
+            where.add("m.id IN (SELECT mc.meme_id FROM meme_collections mc WHERE mc.collection_id IN " +
+                "(WITH RECURSIVE tree(id) AS (SELECT ? UNION SELECT c.id FROM collections c JOIN tree t ON c.parent_id=t.id) SELECT id FROM tree))")
             params.add(collectionId.toString())
+        }
+        if (categoryId != null) {
+            if (categoryId == -1L) where.add("(m.category_id IS NULL OR m.category_id=0)")
+            else {
+                where.add("m.category_id IN (WITH RECURSIVE tree(id) AS (SELECT ? UNION SELECT c.id FROM categories c JOIN tree t ON c.parent_id=t.id) SELECT id FROM tree)")
+                params.add(categoryId.toString())
+            }
         }
 
         if (favoriteOnly) {
@@ -631,7 +650,8 @@ class MemeDb(context: Context, database: SQLiteDatabase? = null) {
         keyword: String = "",
         collectionId: Long? = null,
         favoriteOnly: Boolean = false,
-        uncategorizedOnly: Boolean = false
+        uncategorizedOnly: Boolean = false,
+        categoryId: Long? = null
     ): Int {
         val where = mutableListOf("(stego_of_hash IS NULL OR stego_of_hash = '')")
         val params = mutableListOf<String>()
@@ -647,8 +667,16 @@ class MemeDb(context: Context, database: SQLiteDatabase? = null) {
             params.add(kw)
         }
         if (collectionId != null) {
-            where.add("id IN (SELECT meme_id FROM meme_collections WHERE collection_id = ?)")
+            where.add("id IN (SELECT meme_id FROM meme_collections WHERE collection_id IN " +
+                "(WITH RECURSIVE tree(id) AS (SELECT ? UNION SELECT c.id FROM collections c JOIN tree t ON c.parent_id=t.id) SELECT id FROM tree))")
             params.add(collectionId.toString())
+        }
+        if (categoryId != null) {
+            if (categoryId == -1L) where.add("(category_id IS NULL OR category_id=0)")
+            else {
+                where.add("category_id IN (WITH RECURSIVE tree(id) AS (SELECT ? UNION SELECT c.id FROM categories c JOIN tree t ON c.parent_id=t.id) SELECT id FROM tree)")
+                params.add(categoryId.toString())
+            }
         }
         if (favoriteOnly) {
             where.add("id IN (SELECT meme_id FROM favorites)")

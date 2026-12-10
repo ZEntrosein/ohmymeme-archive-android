@@ -30,6 +30,8 @@ class MemeDetailsActivity : AppCompatActivity() {
     private var baseline: MemeDetailsDraft? = null
     private var selectedTags = setOf<String>()
     private var selectedCollections = setOf<Long>()
+    private var selectedCategory: Long? = null
+    private var categoryLabels = mapOf<Long, String>()
     private var allTags = listOf<String>()
     private var collectionLabels = mapOf<Long, String>()
     private var ids = longArrayOf()
@@ -66,6 +68,9 @@ class MemeDetailsActivity : AppCompatActivity() {
         findViewById<View>(R.id.details_next).setOnClickListener { navigate(1) }
         findViewById<View>(R.id.details_tags).setOnClickListener { editTags() }
         findViewById<View>(R.id.details_collections).setOnClickListener { editCollections() }
+        findViewById<View>(R.id.details_category).setOnClickListener {
+            FolderPicker.show(this, categoryLabels, selectedCategory) { selectedCategory = it; updateChoices() }
+        }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = requestLeave { finish() }
         })
@@ -86,12 +91,14 @@ class MemeDetailsActivity : AppCompatActivity() {
                 val loaded = checkNotNull(db.getMemeDetails(ids[position])) { getString(R.string.details_missing) }
                 val tags = db.getAllTags()
                 val labels = buildCollectionLabels(db.getCollections())
+                val categories = FolderTree(db.folders(true).nodes()).labels()
                 val category = db.externalCategory(loaded.meme.id)
                 runOnUiThread {
                     if (isDestroyed || ticket != generation) return@runOnUiThread
                     details = loaded
                     allTags = tags
                     collectionLabels = labels
+                    categoryLabels = categories
                     bind(loaded)
                     findViewById<TextView>(R.id.details_source_category).apply {
                         text = getString(R.string.library_category, category)
@@ -103,6 +110,7 @@ class MemeDetailsActivity : AppCompatActivity() {
                         textInput.setText(restored.getString("draft_text"))
                         selectedTags = restored.getStringArrayList("draft_tags")?.toSet().orEmpty()
                         selectedCollections = restored.getLongArray("draft_collections")?.toSet().orEmpty()
+                        selectedCategory = restored.getLong("draft_category").takeIf { it != 0L }
                         updateChoices()
                     }
                     setBusy(false)
@@ -126,6 +134,7 @@ class MemeDetailsActivity : AppCompatActivity() {
         textInput.setText(draft.imageText)
         selectedTags = draft.tags
         selectedCollections = draft.collectionIds
+        selectedCategory = draft.categoryId
         findViewById<TextView>(R.id.details_filename).text = value.meme.filename
         findViewById<TextView>(R.id.details_file_info).text = getString(
             R.string.details_file_info, value.meme.width, value.meme.height,
@@ -141,10 +150,12 @@ class MemeDetailsActivity : AppCompatActivity() {
 
     private fun currentDraft() = MemeDetailsDraft(
         titleInput.text.toString(), descriptionInput.text.toString(), textInput.text.toString(),
-        selectedTags, selectedCollections
+        selectedTags, selectedCollections, selectedCategory
     )
 
     private fun updateChoices() {
+        findViewById<Button>(R.id.details_category).text = selectedCategory?.let { categoryLabels[it] }
+            ?: getString(R.string.category_unassigned)
         findViewById<Button>(R.id.details_tags).text = selectedTags.sorted().joinToString("、")
             .ifEmpty { getString(R.string.details_choose_tags) }
         findViewById<Button>(R.id.details_collections).text = selectedCollections
@@ -155,7 +166,7 @@ class MemeDetailsActivity : AppCompatActivity() {
     private fun setBusy(value: Boolean) {
         busy = value
         listOf(R.id.details_save, R.id.details_close, R.id.details_title, R.id.details_description,
-            R.id.details_text, R.id.details_tags, R.id.details_collections).forEach {
+            R.id.details_text, R.id.details_tags, R.id.details_collections, R.id.details_category).forEach {
             findViewById<View>(it).isEnabled = !value
         }
         findViewById<View>(R.id.details_previous).isEnabled = !value && position > 0
@@ -344,6 +355,7 @@ class MemeDetailsActivity : AppCompatActivity() {
             outState.putString("draft_description", draft.description)
             outState.putString("draft_text", draft.imageText)
             outState.putStringArrayList("draft_tags", ArrayList(draft.tags))
+            outState.putLong("draft_category", draft.categoryId ?: 0L)
             outState.putLongArray("draft_collections", draft.collectionIds.toLongArray())
         }
         super.onSaveInstanceState(outState)

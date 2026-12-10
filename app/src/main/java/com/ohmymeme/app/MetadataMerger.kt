@@ -32,6 +32,8 @@ class MetadataMerger(private val db: SQLiteDatabase) {
             fun queryId(sql: String, vararg params: String): Long? = db.rawQuery(sql, params).use {
                 if (it.moveToFirst()) it.getLong(0) else null
             }
+            val categoryStore = FolderStore(db, true)
+            val categories = categoryStore.mergeTree(document)
             val groups = hashMapOf<Long, Long>()
             val pending = document.rows("collections").toMutableList()
             while (pending.isNotEmpty()) {
@@ -91,6 +93,7 @@ class MetadataMerger(private val db: SQLiteDatabase) {
                             if (path == null) result.missing++
                         }
                         mapped[sourceId] = id
+                        categoryStore.assignImported(id, row.nullableId("category_id")?.let { categories.getValue(it) })
                         if (path != null) db.insertWithOnConflict("archive_media", null, ContentValues().apply {
                             put("meme_id", id); put("root_uri", root); put("relative_path", path)
                             put("category_path", document.categoryPath(row.nullableId("category_id")).joinToString(" / "))

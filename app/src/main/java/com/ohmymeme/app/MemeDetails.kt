@@ -8,7 +8,8 @@ data class MemeDetails(
     val aiDescription: String,
     val aiOcrText: String,
     val tags: List<String>,
-    val collectionIds: Set<Long>
+    val collectionIds: Set<Long>,
+    val categoryId: Long? = null
 )
 
 data class MemeDetailsDraft(
@@ -16,7 +17,8 @@ data class MemeDetailsDraft(
     val description: String,
     val imageText: String,
     val tags: Set<String>,
-    val collectionIds: Set<Long>
+    val collectionIds: Set<Long>,
+    val categoryId: Long? = null
 ) {
     companion object {
         fun from(details: MemeDetails) = MemeDetailsDraft(
@@ -24,7 +26,8 @@ data class MemeDetailsDraft(
             details.manualDescription,
             details.manualOcrText,
             details.tags.toSet(),
-            details.collectionIds
+            details.collectionIds,
+            details.categoryId
         )
     }
 }
