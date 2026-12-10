@@ -11,6 +11,7 @@
 - 0.1.4 代码 `f9431b9` 的 Check `48356875705` 全通过：89 单测、17 Android 测试、Lint 无错误（143 警告），固定证书与公开指纹一致，Release 模拟器覆盖安装后数据标记保留。旧 Debug 仍须一次卸载迁移，不能宣称已覆盖它。
 - 0.1.5 代码 `05cf3a2` 的 Check `48393561462` 全通过：89 JVM 单测、22 Android 测试（含 5 项外部接收测试）、Lint 无错误（143 警告），固定证书/覆盖安装保留数据标记通过，正式 APK 不含测试提供方。原有详情测试的模拟器焦点超时在同一提交复跑通过；不等于 QQ 真机已验证。仅文档变化无需再测。
 - 0.1.6 代码 `101771e` 的 Check `48468868479` 全通过：92 JVM 单测、31 Android 测试、Lint 无错误（156 警告）、固定证书和覆盖安装保留数据标记通过，正式包无测试组件。已查看完整侧栏和详情截图，仍未真机验证；文档修改不重复构建。
+- 0.1.9 代码 `b60e5ab` 的 Check `48497390499` 全通过：97 JVM、36 Android 测试、Lint 无错误（160 警告），固定证书/覆盖安装数据标记/Release 冷启动通过。含大快照恢复及不同 UID 的真实系统拖拽授权、多帧 GIF 原字节导入/无授权拒绝/文本链接不下载，截图已查看，正式包无测试组件。HyperOS 真机提供过启动错误堆栈，修复后的启动及 QQ 拖入仍等用户确认；文档变动不重复构建。
 - `origin` 为 `https://github.com/ZEntrosein/ohmymeme-archive-android.git`，`upstream` 为官方安卓仓库；不得向上游推送。基线 `f9a283aa1d55fd0735207d0ce80841a362c481dc`，开发分支 `main`。
 - 显示名称 `OhMyMeme Archive`、applicationId `com.zentrosein.ohmymeme.archive`、独立版本 `0.1.9` / versionCode 10；namespace/源码包保留 `com.ohmymeme.app`，不批量改名，FileProvider/Shizuku authorities 跟随 applicationId。配置数据自然按独立包隔离，不能覆盖官方数据。
 - 0.1.4 起日常分发必须为固定签名 Release，Check 不上传临时 Debug 包。固定私钥已备份到维护者本机 `%USERPROFILE%\.android\ohmymeme-archive-signing`，四个 SIGNING_* Secrets 已配置；绝不公开/打印私钥密码，也不可因缺失密钥自动重建。公开指纹见 keystore/release-certificate.sha256，三个构建入口都必须校验。
@@ -111,12 +112,11 @@ Android/data/com.zentrosein.ohmymeme.archive/
 
 ## 关键实现细节
 
-### 真机启动诊断（0.1.8）
+### 真机启动诊断与大快照恢复（0.1.8 / 0.1.9）
 - 0.1.9 已根据真机错误栈定位：HyperOS 2.0.12.0 / API 34，FolderStore.restoreSnapshots 直接 SELECT payload 导致 SQLiteBlobTooBigException。改为枚举 rowid + SQLiteStatement.simpleQueryForString，禁止重新把完整元数据放进 CursorWindow。新增 >3 MiB 的中文/emoji 回归，保持原快照和手机标题。0.1.8 留下的旧报告需要用户点清除报告重试，只删内部报告。
-- bfd1251 的 Check 48494967844：97 JVM、Lint（0 错误、160 警告）、固定签名/覆盖数据标记/Release 冷启动及报告复制测试通过；3 项拖拽仍未 DROP，其余 32 项 Android 通过。夹具源不再 NEW_TASK，避免 ActivityRecordInputSink 拦住跨任务浮窗下的目标。不同 UID/私有提供方与 URI 授权检查保留，不修改系统触摸安全策略。
-- 用户反馈 0.1.7 点击图标即闪退，原因尚未确认；不能把新增诊断当作已修复。ArchiveApplication 保存未捕获异常后交给原处理器，下一次手动启动时 MainActivity 在加载图库前显示 CrashReportActivity。内部 archive-crash.txt 最长 32k、替换 URI、不读配置、无网络上传；用户可复制或仅删除报告重试，不能清除图库/设置。
+- 夹具源不使用 NEW_TASK，避免 ActivityRecordInputSink 拦住跨任务浮窗下的目标。不同 UID/私有提供方与 URI 授权检查保留，不修改系统触摸安全策略；API 35 的 3 项拖拽在 b60e5ab 已通过。目标布局完成后取可见区域坐标，不使用未布局的零坐标。
+- ArchiveApplication 保存未捕获异常后交给原处理器，下一次手动启动时 MainActivity 在加载图库前显示 CrashReportActivity。内部 archive-crash.txt 最长 32k、替换 URI、不读配置、无网络上传；用户可复制或仅删除报告重试，不能清除图库/设置。不能以诊断页代替根因修复。
 - CrashReportActivity 用平台原生 Activity/控件，避免主界面或存储配置错误阻挡反馈。JVM 检查异常因果/URI 脱敏/上限；Android 检查本地报告可复制且不被隐式删除。正式包 CI 检查证书、覆盖安装数据标记和冷启动，随后卸载模拟器包以允许不同签名 Debug 集成测试。
-- 0.1.7 的 6989041 Check 48492724814：95 JVM 及 Lint（0 错误、160 警告）通过，固定签名通过，但 3 项拖拽均未触发 DROP，31 项既有 Android 用例通过。先等目标完成布局、使用可见坐标，仍须按实际 CI/真机结果记录结论。
 
 ### 拖入验证（0.1.7）
 - DropProbeActivity 从导入菜单进入，独立处理跨应用系统拖拽，不调用 Shizuku、QQ 缓存或电脑桥接，不改主界面原有向外拖拽。DROP 才能读 ClipData；获得 DragAndDropPermissions 后后台读取，finally 释放。授权对象为空也尝试公开资源，读取结果才决定能否访问。
