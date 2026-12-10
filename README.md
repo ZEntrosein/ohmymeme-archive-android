@@ -26,6 +26,8 @@
 - 从 0.1.4 起，日常安装包固定使用本分支独立签名，CI 校验证书指纹。Debug 只用于开发/测试，不作为更新渠道。密钥已私下备份并配置仓库 Secrets，见 [keystore/README.md](keystore/README.md)。
 - 后续任务及电脑版数据兼容边界见 [ARCHIVE_ROADMAP.md](ARCHIVE_ROADMAP.md)。
 
+0.1.6 验证（2026-12-10）：提交 `101771e` 的 [Check](https://github.com/ZEntrosein/ohmymeme-archive-android/actions/runs/48468868479) 已通过 92 项 JVM 单测、31 项 Android 15 集成测试和 Lint（无错误，156 条警告）。覆盖类别/分组区别、同名路径复用、子树计数、旧快照恢复、删除保留图片、手机归属保护和详情草稿保存；侧栏导航及截图已检查。固定证书和覆盖安装数据标记验证通过，正式包不含测试组件。尚无本轮真机体验验证。
+
 0.1.5 验证（2026-12-10）：提交 `05cf3a2` 的 [Check](https://github.com/ZEntrosein/ohmymeme-archive-android/actions/runs/48393561462) 已通过 89 项单测、22 项 Android 15 集成测试和 Lint（无错误，143 条警告）。新增用例覆盖系统打开列表匹配、普通文件图片识别、冷启动/运行中导入及旋转不重放。固定签名 Release 覆盖安装后数据标记保留；正式包不含测试提供方。QQ 自定义面板与真实 CD2 网络体验仍需设备确认。
 
 0.1.4 验证（2026-12-10）：[Check 构建](https://github.com/ZEntrosein/ohmymeme-archive-android/actions/runs/48356875705) 对提交 `f9431b9` 完成 89 项单元测试、17 项 Android 15 集成测试和 Lint（无错误，143 条警告），构建固定签名 Release 包并验证公开证书指纹。在模拟器实际执行覆盖安装后，原有应用数据标记仍保留。测试组件和密钥不在安装包中；真实手机/CD2 网络体验仍需设备确认。

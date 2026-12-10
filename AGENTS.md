@@ -10,6 +10,7 @@
 - 0.1.3 代码 `79bd19e` 的 Check `48351588173` 全通过：89 JVM 单测、17 API 35 集成测试，Lint 无错误（143 警告）；800 次文件匹配为 3 次目录查询、0 逐项/正文查询，EXTRA_LOADING 保护通过。仅文档变动无需重复跑同一检查，勿将计数结果描述成真实 CD2 耗时倍数。
 - 0.1.4 代码 `f9431b9` 的 Check `48356875705` 全通过：89 单测、17 Android 测试、Lint 无错误（143 警告），固定证书与公开指纹一致，Release 模拟器覆盖安装后数据标记保留。旧 Debug 仍须一次卸载迁移，不能宣称已覆盖它。
 - 0.1.5 代码 `05cf3a2` 的 Check `48393561462` 全通过：89 JVM 单测、22 Android 测试（含 5 项外部接收测试）、Lint 无错误（143 警告），固定证书/覆盖安装保留数据标记通过，正式 APK 不含测试提供方。原有详情测试的模拟器焦点超时在同一提交复跑通过；不等于 QQ 真机已验证。仅文档变化无需再测。
+- 0.1.6 代码 `101771e` 的 Check `48468868479` 全通过：92 JVM 单测、31 Android 测试、Lint 无错误（156 警告）、固定证书和覆盖安装保留数据标记通过，正式包无测试组件。已查看完整侧栏和详情截图，仍未真机验证；文档修改不重复构建。
 - `origin` 为 `https://github.com/ZEntrosein/ohmymeme-archive-android.git`，`upstream` 为官方安卓仓库；不得向上游推送。基线 `f9a283aa1d55fd0735207d0ce80841a362c481dc`，开发分支 `main`。
 - 显示名称 `OhMyMeme Archive`、applicationId `com.zentrosein.ohmymeme.archive`、独立版本 `0.1.6` / versionCode 7；namespace/源码包保留 `com.ohmymeme.app`，不批量改名，FileProvider/Shizuku authorities 跟随 applicationId。配置数据自然按独立包隔离，不能覆盖官方数据。
 - 0.1.4 起日常分发必须为固定签名 Release，Check 不上传临时 Debug 包。固定私钥已备份到维护者本机 `%USERPROFILE%\.android\ohmymeme-archive-signing`，四个 SIGNING_* Secrets 已配置；绝不公开/打印私钥密码，也不可因缺失密钥自动重建。公开指纹见 keystore/release-certificate.sha256，三个构建入口都必须校验。
@@ -116,6 +117,7 @@ Android/data/com.zentrosein.ohmymeme.archive/
 - 侧栏 tab 切换不改图库，选条目再切换；空条目与固定入口不因数量为零消失，箭头仅展开/收起且不改变过滤，全部/未分类/未分组不可管理。两类层级均支持 100 级路径创建、同级名称校验及 promote/cascade 删除，不删除图片。
 - 父级过滤递归包含子项，计数对重复成员去重；类别视图与包含后代的父分组禁止子集改全局排序。详情类别草稿需参与变更检查、保存事务和 Bundle 重建。
 - 新测试 FolderTreeTest / FolderDbTest / FolderNavigationTest 及详情类别用例。测试提供方只在测试 APK，UI 测试创建独立临时树并清理，模拟器唤醒配置只作用于 CI。
+- COALESCE(parent_id,0) 表达式与绑定参数比较必须 CAST(? AS INTEGER)，否则 rawQuery 的字符串绑定无法复用已有路径；同级唯一索引防重。类别选择器默认收起软键盘，详情返回测试显式关闭键盘再检查未保存确认。
 
 ### Archive CD2/元数据接入
 - 0.1.3 路径核对必须用每次导入独立的 `ExternalLibrary.Resolver`。每个父目录只 query 一次 document_id/display_name/mime_type，复用条目和缺失结果，不能再通过 DocumentFile.findFile + getName + exists 对每张图片放大请求。目录列表 EXTRA_LOADING 或读取失败不能缓存/当缺失；同目录重名歧义应失败。进度核对/合并分母各为图片数，并显示实际目录数。
