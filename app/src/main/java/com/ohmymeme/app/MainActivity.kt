@@ -699,7 +699,8 @@ class MainActivity : AppCompatActivity() {
         if (categoryTab) {
             rows.add(SidebarRow(CollectionEntry(-1, getString(R.string.category_unassigned), db.count(categoryId = -1)), 0, false))
         } else {
-            rows.add(SidebarRow(CollectionEntry(COLLECTION_UNCATEGORIZED, getString(R.string.collection_uncategorized), db.count(uncategorizedOnly = true)), 0, false))
+            if (ConfigStore.getBoolean(this, "show_uncategorized", true)) rows.add(SidebarRow(
+                CollectionEntry(COLLECTION_UNCATEGORIZED, getString(R.string.collection_uncategorized), db.count(uncategorizedOnly = true)), 0, false))
             rows.add(SidebarRow(CollectionEntry(COLLECTION_FAVORITES, getString(R.string.collection_favorites), db.count(favoriteOnly = true)), 0, false))
             rows.add(SidebarRow(CollectionEntry(COLLECTION_RECENT, getString(R.string.collection_recent), db.getRecent(10000).size), 0, false))
         }

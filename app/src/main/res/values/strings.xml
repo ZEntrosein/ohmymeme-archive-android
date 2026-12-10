@@ -137,7 +137,7 @@
     <string name="gif_auto_play">动图自动播放</string>
 
     <string name="collections_section">分组</string>
-    <string name="settings_show_uncategorized">显示「未分类」分组</string>
+    <string name="settings_show_uncategorized">显示「未分组」入口</string>
     <string name="settings_record_recent_use">复制/分享时记录最近使用</string>
 
     <string name="copy_process_title">复制处理</string>
