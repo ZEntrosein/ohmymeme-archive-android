@@ -62,7 +62,7 @@
 - 拖拽夹具源与目标仍是不同 APK/UID；源浮动 Activity 由目标显式启动并保留在同一任务，避免 ActivityRecordInputSink 阻断跨任务浮窗的穿透事件，见 [AOSP 的限制说明](https://android.googlesource.com/platform/frameworks/base/+/b9d9d7adeb5b6bdf1b95d9d3e27af38f5ae2757b)。不关闭系统触摸安全开关，也不扩大 URI 权限；这仍只验证接收端，不能替代 QQ 分屏/小窗真机验证。
 - ArchiveApplication 链接系统未捕获异常处理器，只在内部 filesDir 保存有界错误栈，不读配置、不自动上传；CrashReportActivity 使用平台视图，MainActivity 初始化图库前优先显示已有报告。复制与重试均由用户触发，重试只删除报告。
 - check-apk-upgrade.sh 仅在 qemu 模拟器上执行，校验证书、覆盖安装数据标记及正式包冷启动后卸载测试包；根权限仅用于写升级标记，随后恢复 adb 普通模式。创建标记目录时恢复应用 UID，避免根目录所有权影响启动。正式包检查先于 Debug 集成测试，不能以 Debug 成功代替 Release 启动验证。
-- 跨 UID 拖拽测试等待目标视图完成布局并使用可见区域坐标，记录合成源/目标坐标；测试 APK 及模拟器均不提供 Shizuku 服务。0.1.9 的 `b60e5ab` [Check](https://github.com/ZEntrosein/ohmymeme-archive-android/actions/runs/48497390499) 已通过 97 JVM / 36 Android 测试、Lint（0 错误，160 警告）、固定证书与 Release 冷启动/覆盖安装数据标记。包含 3 项真实拖拽和大快照回归，截图已检查；生产 APK 无夹具，真机 QQ 结果仍待确认。
+- 跨 UID 拖拽测试等待目标视图完成布局并使用可见区域坐标，记录合成源/目标坐标；测试 APK 及模拟器均不提供 Shizuku 服务。0.1.9 的 `b60e5ab` [Check](https://github.com/ZEntrosein/ohmymeme-archive-android/actions/runs/48497390499) 已通过 97 JVM / 36 Android 测试、Lint（0 错误，160 警告）、固定证书与 Release 冷启动/覆盖安装数据标记。包含 3 项真实拖拽和大快照回归，截图已检查；生产 APK 无夹具。用户确认真机主页正常，但 QQ 聊天界面长按只弹内部菜单、图片无法拖出、未发生系统拖拽；该来源当前不可用，不能混同接收器测试通过。
 
 ### 跨应用拖拽验证（0.1.7，2026-12-10）
 
