@@ -82,6 +82,8 @@ class QqCachePickerTest {
             await(scenario) { picker.previewDialog?.findViewById<ImageView>(R.id.qq_preview_image)?.drawable is AnimatedImageDrawable }
             scenario.onActivity {
                 val preview = picker.previewDialog!!
+                val image = preview.findViewById<ImageView>(R.id.qq_preview_image)
+                assertTrue("The large preview collapsed to the tiny GIF's intrinsic height", image.height > 120 * context.resources.displayMetrics.density)
                 assertTrue(preview.findViewById<TextView>(R.id.qq_preview_info).text.contains("GIF"))
                 assertTrue((preview.findViewById<ImageView>(R.id.qq_preview_image).drawable as AnimatedImageDrawable).isRunning)
                 capture(preview, "qq-media-preview.png")

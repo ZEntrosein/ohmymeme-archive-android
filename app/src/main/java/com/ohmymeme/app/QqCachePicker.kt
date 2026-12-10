@@ -13,6 +13,7 @@ import android.widget.ArrayAdapter
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
@@ -83,13 +84,13 @@ internal class QqCachePicker(
         activity.lifecycle.addObserver(this)
         render()
     }
-    private fun size(window: AlertDialog, height: Float) {
+    private fun size(window: AlertDialog, height: Float?) {
         val parent = activity.window.decorView
         window.window?.apply {
             setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
             val width = parent.width.takeIf { it > 0 } ?: activity.resources.displayMetrics.widthPixels
             val availableHeight = parent.height.takeIf { it > 0 } ?: activity.resources.displayMetrics.heightPixels
-            setLayout((width * .96f).toInt(), (availableHeight * height).toInt())
+            setLayout((width * .96f).toInt(), height?.let { (availableHeight * it).toInt() } ?: ViewGroup.LayoutParams.WRAP_CONTENT)
         }
     }
     private fun deliver(action: (List<QqCacheImporter.Entry>) -> Unit) {
@@ -115,13 +116,17 @@ internal class QqCachePicker(
         previewDialog?.dismiss()
         val content = activity.layoutInflater.inflate(R.layout.dialog_qq_preview, null)
         val image = content.findViewById<ImageView>(R.id.qq_preview_image)
+        val density = activity.resources.displayMetrics.density
+        val availableHeight = activity.window.decorView.height.takeIf { it > 0 } ?: activity.resources.displayMetrics.heightPixels
+        val imageHeight = minOf((availableHeight * .55f).toInt(), (availableHeight - 220 * density).toInt().coerceAtLeast((80 * density).toInt()))
+        image.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, imageHeight)
         previewImage = image
         val info = content.findViewById<TextView>(R.id.qq_preview_info)
         val shown = AlertDialog.Builder(activity).setTitle(R.string.qq_preview_title).setView(content)
             .setPositiveButton(if (entry.path in selection.checked) R.string.qq_unselect_image else R.string.qq_select_image) { _, _ -> toggle(entry) }
             .setNegativeButton(R.string.close, null).create()
         previewDialog = shown
-        shown.show(); size(shown, .82f)
+        shown.show(); size(shown, null)
         val request = loader.preview(entry) { result ->
             if (result.error != null) info.setText(result.error)
             else {
