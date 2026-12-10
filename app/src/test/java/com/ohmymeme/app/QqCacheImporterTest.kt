@@ -101,7 +101,7 @@ class QqCacheImporterTest {
     fun listCommandQuotesRoot() {
         val cmd = QqCacheImporter.listCommand("/a/b'c")
         assertTrue(cmd.contains("find '/a/b'\\''c' -type f"))
-        assertTrue(cmd.contains("stat -c %s"))
+        assertTrue(cmd.contains("stat -c '%s\t%Y\t%n'"))
     }
 
     @Test
@@ -165,5 +165,18 @@ class QqCacheImporterTest {
     fun fileNameLabelShowsNameAndSize() {
         val entry = QqCacheImporter.Entry("$root/sub/x.gif", 1536L, root)
         assertEquals("x.gif（1 KB）", QqCacheImporter.fileNameLabel(entry))
+    }
+
+    @Test fun parsesModificationSecondsAndKeepsLegacyListings() {
+        val entries = QqCacheImporter.parseListOutput("123\t1700000000\t$root/a b.gif\n42\t$root/old.gif\n0\t1700000001\t$root/empty\n", root)
+        assertEquals(listOf("$root/a b.gif", "$root/old.gif"), entries.map { it.path })
+        assertEquals(listOf(1700000000L, 0L), entries.map { it.modifiedAt })
+    }
+
+    @Test fun sortsByActualModificationTimeWithDeterministicUnknownFallback() {
+        val old = QqCacheImporter.Entry("$root/z", 1, root, 10)
+        val recent = QqCacheImporter.Entry("$root/a", 1, root, 20)
+        val unknown = QqCacheImporter.Entry("$root/0", 1, root)
+        assertEquals(listOf(recent, old, unknown), QqCacheImporter.newestFirst(listOf(unknown, old, recent)))
     }
 }

@@ -1,6 +1,8 @@
 package com.ohmymeme.app
 
 import android.content.pm.PackageManager
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import rikka.shizuku.Shizuku
 
 /**
@@ -52,11 +54,11 @@ object ShizukuBridge {
     }
 
     /** 读取远程文件字节；文件不存在/无权限/进程失败返回 null */
-    fun readFile(path: String): ByteArray? {
+    fun readFile(path: String, maxBytes: Int = 64 * 1024 * 1024): ByteArray? {
         val process = start(arrayOf("cat", path)) ?: return null
         return try {
             val drain = drainStderr(process)
-            val bytes = process.inputStream.use { it.readBytes() }
+            val bytes = process.inputStream.use { readBounded(it, maxBytes) } ?: return null
             val code = process.waitFor()
             joinDrain(drain)
             if (code != 0) null else bytes
@@ -65,6 +67,18 @@ object ShizukuBridge {
             null
         } finally {
             destroy(process)
+        }
+    }
+
+    internal fun readBounded(input: InputStream, maxBytes: Int): ByteArray? {
+        require(maxBytes >= 0)
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(65536)
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) return output.toByteArray()
+            if (output.size().toLong() + count > maxBytes) return null
+            output.write(buffer, 0, count)
         }
     }
 

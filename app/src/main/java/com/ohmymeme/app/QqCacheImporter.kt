@@ -38,7 +38,7 @@ object QqCacheImporter {
     /** 转存单文件大小上限（整文件读入内存，防止超大文件 OOM） */
     const val EXPORT_MAX_BYTES = 64L * 1024 * 1024
 
-    data class Entry(val path: String, val size: Long, val root: String)
+    data class Entry(val path: String, val size: Long, val root: String, val modifiedAt: Long = 0)
 
     /** 扫描全部候选根，返回去重排序后的文件列表 */
     fun scan(): List<Entry> {
@@ -51,8 +51,11 @@ object QqCacheImporter {
             }
             entries += parseListOutput(result.out, root)
         }
-        return entries.distinctBy { it.path }.sortedWith(compareBy({ it.root }, { it.path }))
+        return newestFirst(entries.distinctBy { it.path })
     }
+
+    fun newestFirst(entries: List<Entry>): List<Entry> = entries.sortedWith(
+        compareByDescending<Entry> { it.modifiedAt }.thenBy { it.path })
 
     /** 存储根：主存储 + /sdcard + /storage 下外置卷（在本进程内枚举，无需 Shizuku） */
     internal fun storageBases(): List<String> {
@@ -90,11 +93,11 @@ object QqCacheImporter {
             .toList()
     }
 
-    /** find 全递归列文件，逐个 stat 输出「size<TAB>path」行 */
+    /** find 全递归列文件，逐个 stat 输出 size、修改秒数、path。 */
     internal fun listCommand(root: String): String =
         "find ${shellQuote(root)} -type f 2>/dev/null | " +
             "while IFS= read -r f; do " +
-            "printf '%s\\t%s\\n' \"\$(stat -c %s \"\$f\" 2>/dev/null)\" \"\$f\"; done"
+            "stat -c '%s\t%Y\t%n' \"\$f\" 2>/dev/null; done"
 
     /** 解析 listCommand 输出，跳过 stat 失败、相对路径与非图片扩展名 */
     internal fun parseListOutput(out: String, root: String): List<Entry> {
@@ -104,9 +107,12 @@ object QqCacheImporter {
             val tab = line.indexOf('\t')
             if (tab <= 0 || tab == line.length - 1) continue
             val size = line.substring(0, tab).toLongOrNull() ?: continue
-            val path = line.substring(tab + 1)
+            if (size <= 0) continue
+            val second = line.indexOf('\t', tab + 1)
+            val modified = if (second > tab) line.substring(tab + 1, second).toLongOrNull() else null
+            val path = if (modified != null) line.substring(second + 1) else line.substring(tab + 1)
             if (!path.startsWith("/") || isSkippedFile(path)) continue
-            entries.add(Entry(path, size, root))
+            entries.add(Entry(path, size, root, modified?.coerceAtLeast(0) ?: 0))
         }
         return entries
     }
@@ -167,7 +173,7 @@ object QqCacheImporter {
                     report(0, name)
                     continue
                 }
-                val bytes = ShizukuBridge.readFile(entry.path)
+                val bytes = ShizukuBridge.readFile(entry.path, MemeImporter.MAX_BYTES)
                 if (bytes == null) {
                     errors.add(name)
                     report(entry.size, name)

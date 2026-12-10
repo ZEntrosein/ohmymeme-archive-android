@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qq_directory_filter">筛选缓存目录</string>
+    <string name="qq_all_caches">全部缓存（%1$d）</string>
+    <string name="qq_visual_hint">最新修改在前；再次查看旧图不一定更新时间。点图片放大，点勾选框或长按选择。</string>
+    <string name="qq_selected_visible">已选 %1$d · 当前 %2$d 项</string>
+    <string name="qq_select_visible">全选当前</string>
+    <string name="qq_clear_visible">取消当前</string>
+    <string name="qq_filter_empty">没有符合筛选条件的文件</string>
+    <string name="qq_thumbnail_label">QQ 缓存图片预览</string>
+    <string name="qq_choose_image">选择缓存文件 %1$s</string>
+    <string name="qq_preview_title">缓存图片预览</string>
+    <string name="qq_preview_loading">正在读取图片…</string>
+    <string name="qq_preview_failed">无法预览，可能不是图片或文件已失效</string>
+    <string name="qq_preview_too_large">超过 20 MiB 预览上限</string>
+    <string name="qq_time_unknown">修改时间未知</string>
+    <string name="qq_select_image">选中这张</string>
+    <string name="qq_unselect_image">取消选中</string>
+    <string name="qq_preview_details">%1$s · %2$s · %3$s\n缓存修改：%4$s\n%5$s</string>
+</resources>

@@ -56,6 +56,12 @@
 
 ## 代码规范
 
+### QQ 缓存可视选择（0.1.10，2026-12-10）
+
+- QqCacheSelection 管理新到旧的稳定排序、目录/搜索交集和跨筛选选中；全选仅影响当前结果。QqCachePicker 负责独立对话框、自适应网格、放大动画与生命周期，MainActivity 保留原导入/转存回调。视图复用先取消请求，迟到的解码结果不能覆盖新项。
+- QqCachePreviewLoader 每个选择器单工作线程、48 项有界队列、8 MiB 位图缓存；只读取可见/预取项，缩略图不超过 192px，格式从魔数识别，放大图独立按需解码。ShizukuBridge.readFile 增加字节上限，缩略图/放大图/导入为 20 MiB，转存仍为 64 MiB；关闭取消请求，无自动入库或长期原件副本。
+- stat 输出 size/TAB/Unix 修改秒/TAB/path，保留旧两列解析；时间不是访问/消息时间。测试涵盖大小上限、筛选和选中、Android toybox 实际格式与带空格/单引号路径、820 项只加载可见缩略图、错后缀 GIF 动画、复用取消、失效/超限反馈。测试只读合成材料及自身缓存，不需要 Shizuku/真实 QQ；CI 导出 qq-picker-preview.png 与 qq-media-preview.png，不能当作真机已通过。
+
 ### 启动异常诊断（0.1.8，2026-12-10）
 
 - 0.1.9 根据真机报告修复 FolderStore.restoreSnapshots 的 CursorWindow 超大行：游标只读 rowid，复用 SQLiteStatement.simpleQueryForString 读取完整 JSON，不扩大窗口、不截断或丢弃快照。回归使用含中文/emoji 的 4 MB 快照，先验证受限窗口会报 SQLiteBlobTooBigException，再确认启动迁移、完整正文保留和幂等性。

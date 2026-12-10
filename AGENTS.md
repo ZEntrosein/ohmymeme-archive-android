@@ -13,7 +13,7 @@
 - 0.1.6 代码 `101771e` 的 Check `48468868479` 全通过：92 JVM 单测、31 Android 测试、Lint 无错误（156 警告）、固定证书和覆盖安装保留数据标记通过，正式包无测试组件。已查看完整侧栏和详情截图，仍未真机验证；文档修改不重复构建。
 - 0.1.9 代码 `b60e5ab` 的 Check `48497390499` 全通过：97 JVM、36 Android 测试、Lint 无错误（160 警告），固定证书/覆盖安装数据标记/Release 冷启动通过。含大快照恢复及不同 UID 的真实系统拖拽授权、多帧 GIF 原字节导入/无授权拒绝/文本链接不下载，截图已查看，正式包无测试组件。用户确认 HyperOS 真机主页已恢复；QQ 本轮只弹菜单、无法拖出图片、无系统拖拽事件，不能宣称 QQ 拖入可用；文档变动不重复构建。
 - `origin` 为 `https://github.com/ZEntrosein/ohmymeme-archive-android.git`，`upstream` 为官方安卓仓库；不得向上游推送。基线 `f9a283aa1d55fd0735207d0ce80841a362c481dc`，开发分支 `main`。
-- 显示名称 `OhMyMeme Archive`、applicationId `com.zentrosein.ohmymeme.archive`、独立版本 `0.1.9` / versionCode 10；namespace/源码包保留 `com.ohmymeme.app`，不批量改名，FileProvider/Shizuku authorities 跟随 applicationId。配置数据自然按独立包隔离，不能覆盖官方数据。
+- 显示名称 `OhMyMeme Archive`、applicationId `com.zentrosein.ohmymeme.archive`、独立版本 `0.1.10` / versionCode 11；namespace/源码包保留 `com.ohmymeme.app`，不批量改名，FileProvider/Shizuku authorities 跟随 applicationId。配置数据自然按独立包隔离，不能覆盖官方数据。
 - 0.1.4 起日常分发必须为固定签名 Release，Check 不上传临时 Debug 包。固定私钥已备份到维护者本机 `%USERPROFILE%\.android\ohmymeme-archive-signing`，四个 SIGNING_* Secrets 已配置；绝不公开/打印私钥密码，也不可因缺失密钥自动重建。公开指纹见 keystore/release-certificate.sha256，三个构建入口都必须校验。
 - 以后的版本升级必须同时递增 appVersionName 与 versionCode，不能只改显示版本号；始终沿用现有固定签名。
 - 签名 Secrets 仅 main push 的签名 job 或 main 手动 Release/Build 使用，不运行 pull_request_target，不把密钥交给 PR/非 main 代码。临时密钥放 RUNNER_TEMP 并清理，不上传 artifacts。Debug 保留开发用途，不能推荐给日常用户更新。
@@ -111,6 +111,13 @@ Android/data/com.zentrosein.ohmymeme.archive/
   - 转移数据只拷贝 `cache`/`thumbnails` 两个子目录（绝不拷贝 memes.db），成功后删除源子树
 
 ## 关键实现细节
+
+### QQ 缓存可视挑选（0.1.10）
+- 用户真机已能扫描到 QQ_Favorite 820 个文件，旧版只显示哈希名无法辨认，未确认实际导入。QqCachePicker 替代 MainActivity 内旧双列表，顶部目录筛选、搜索、可见结果全选，自适应 2～6 列；点击图片大预览，勾选/长按选择，切换筛选保留选中。QqCacheSelection 纯模型便于验证，默认全部+修改时间降序，未知时间置后、路径破同值。
+- Entry.modifiedAt 为 stat %Y 的 Unix 秒，不是最后查看或消息时间，不得用哈希文件名前缀猜测时间。listCommand 每文件一次 stat 输出三列，parseListOutput 兼容旧两列且拒绝空文件。未扩大 QQ 扫描根目录或写入 QQ 缓存。
+- QqCachePreviewLoader 按需从 Shizuku 读取可见/RecyclerView 预取项，单线程、48 项队列、8 MiB 内存位图缓存，不批量物化所有原图。缩略图最长边 192px，魔数识别格式；大预览 ImageDecoder 可播放 AnimatedImageDrawable。ByteReader 仅作为内部测试注入，不接受外部 Intent/新授权入口。所有请求有取消令牌，复用、关闭和销毁时取消，过期结果不回调，预览动画随生命周期停止。
+- ShizukuBridge.readFile 默认 64 MiB 有界读取，预览和导入显式 20 MiB；超限提早停止并销毁进程。原有导入/去重/转存调用保留，不预览即入库、不另存一份完整 QQ 缓存。真机仍须确认新缩略图及实际 GIF 导入。
+- 新文件：QqCacheSelection.kt / QqCachePreviewLoader.kt / QqCachePicker.kt；布局 dialog_qq_import.xml / item_qq_cache.xml / dialog_qq_preview.xml、strings_qq_cache.xml。测试有纯模型/时间与上限、QqCacheListingTest（本应用目录的真实 toybox stat）、QqCachePickerTest（820 项惰性加载/错后缀动画/复用取消/失效超限），截图仅合成材料，不能把模拟器结果称作 QQ 真机通过。
 
 ### 真机启动诊断与大快照恢复（0.1.8 / 0.1.9）
 - 0.1.9 已根据真机错误栈定位：HyperOS 2.0.12.0 / API 34，FolderStore.restoreSnapshots 直接 SELECT payload 导致 SQLiteBlobTooBigException。改为枚举 rowid + SQLiteStatement.simpleQueryForString，禁止重新把完整元数据放进 CursorWindow。新增 >3 MiB 的中文/emoji 回归，保持原快照和手机标题。0.1.8 留下的旧报告需要用户点清除报告重试，只删内部报告。
