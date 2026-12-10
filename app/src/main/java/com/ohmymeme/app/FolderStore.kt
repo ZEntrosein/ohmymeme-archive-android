@@ -133,16 +133,20 @@ class FolderStore(private val db: SQLiteDatabase, val categories: Boolean) {
         if (db.rawQuery("SELECT 1 FROM archive_schema WHERE name='categories'", null).use { it.moveToFirst() }) return
         db.beginTransaction()
         try {
-            db.rawQuery("SELECT payload FROM archive_metadata ORDER BY rowid", null).use { cur ->
-                while (cur.moveToNext()) {
-                    val document = MetadataDocument.parse(cur.getString(0))
-                    val mapped = mergeTree(document)
-                    for (row in document.rows("memes")) {
-                        val hash = row.getString("file_hash")
-                        if (hash.isEmpty()) continue
-                        val id = db.rawQuery("SELECT id FROM memes WHERE file_hash=? LIMIT 1", arrayOf(hash))
-                            .use { if (it.moveToFirst()) it.getLong(0) else null } ?: continue
-                        assignImported(id, row.nullableId("category_id")?.let { mapped.getValue(it) })
+            // Full metadata snapshots can exceed CursorWindow's per-row capacity.
+            db.compileStatement("SELECT payload FROM archive_metadata WHERE rowid=?").use { snapshot ->
+                db.rawQuery("SELECT rowid FROM archive_metadata ORDER BY rowid", null).use { cur ->
+                    while (cur.moveToNext()) {
+                        snapshot.bindLong(1, cur.getLong(0))
+                        val document = MetadataDocument.parse(snapshot.simpleQueryForString())
+                        val mapped = mergeTree(document)
+                        for (row in document.rows("memes")) {
+                            val hash = row.getString("file_hash")
+                            if (hash.isEmpty()) continue
+                            val id = db.rawQuery("SELECT id FROM memes WHERE file_hash=? LIMIT 1", arrayOf(hash))
+                                .use { if (it.moveToFirst()) it.getLong(0) else null } ?: continue
+                            assignImported(id, row.nullableId("category_id")?.let { mapped.getValue(it) })
+                        }
                     }
                 }
             }

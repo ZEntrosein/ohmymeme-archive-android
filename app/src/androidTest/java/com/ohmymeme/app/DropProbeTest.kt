@@ -78,7 +78,7 @@ class DropProbeTest {
             assertTrue("Drop destination was not laid out", endX > 0f && endY > 0f)
             scenario.onActivity {
                 it.startActivity(Intent().setClassName(instrumentation.context.packageName, DragSourceActivity::class.java.name)
-                    .putExtra("grant", grant).putExtra("text", text).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    .putExtra("grant", grant).putExtra("text", text))
             }
             assertTrue("Separate source activity did not appear", ready.await(8, TimeUnit.SECONDS))
             android.util.Log.i("DropProbeTest", "Drag from ($startX,$startY) to ($endX,$endY)")

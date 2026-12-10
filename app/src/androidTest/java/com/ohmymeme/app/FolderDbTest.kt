@@ -2,6 +2,9 @@
 package com.ohmymeme.app
 
 import android.database.sqlite.SQLiteDatabase
+import android.database.CursorWindow
+import android.database.sqlite.SQLiteBlobTooBigException
+import android.database.sqlite.SQLiteCursor
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.After
@@ -67,6 +70,31 @@ class FolderDbTest {
         val count = upgraded.folders(true).nodes().size
         MemeDb(context, raw)
         assertEquals(count, upgraded.folders(true).nodes().size)
+    }
+
+    @Test fun largeMetadataSnapshotRestoresWithoutPuttingJsonInCursorWindow() {
+        val doc = document()
+        doc.rows("memes").first().put("manual_description", "中文🙂".repeat(400000))
+        val payload = doc.payload.toString()
+        assertTrue(payload.toByteArray(Charsets.UTF_8).size > 3 * 1024 * 1024)
+        val id = db.addMeme("a.png", "a".repeat(64), originalName = "保留手机标题")
+        raw.execSQL("INSERT INTO archive_metadata(root_uri,digest,payload) VALUES (?,?,?)", arrayOf("root", "large", payload))
+        (raw.rawQuery("SELECT payload FROM archive_metadata", null) as SQLiteCursor).use { cursor ->
+            cursor.window = CursorWindow("bounded-regression", 128 * 1024L)
+            try { cursor.moveToFirst(); fail("Large payload unexpectedly fit in the bounded window") }
+            catch (_: SQLiteBlobTooBigException) { }
+        }
+        raw.execSQL("DELETE FROM archive_schema WHERE name='categories'")
+        val upgraded = MemeDb(context, raw)
+        val category = upgraded.getMemeDetails(id)!!.categoryId
+        assertEquals("角色 / 爱丽丝", FolderTree(upgraded.folders(true).nodes()).labels()[category])
+        assertEquals("保留手机标题", upgraded.getById(id)!!.originalName)
+        raw.compileStatement("SELECT payload FROM archive_metadata WHERE digest='large'").use {
+            assertEquals(payload, it.simpleQueryForString())
+        }
+        assertEquals(1, upgraded.totalCount())
+        MemeDb(context, raw)
+        assertEquals(category, upgraded.getMemeDetails(id)!!.categoryId)
     }
 
     @Test fun metadataReimportsPreserveExplicitPhoneCategoryIncludingUnassigned() {

@@ -1,6 +1,6 @@
 import java.util.Properties
 
-val appVersionName = "0.1.8"
+val appVersionName = "0.1.9"
 
 val keystoreProps = Properties().apply {
     val f = rootProject.file("keystore.properties")
@@ -37,7 +37,7 @@ android {
         applicationId = "com.zentrosein.ohmymeme.archive"
         minSdk = 28
         targetSdk = 36
-        versionCode = 9
+        versionCode = 10
         versionName = appVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

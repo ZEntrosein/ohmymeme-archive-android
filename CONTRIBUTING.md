@@ -58,6 +58,8 @@
 
 ### 启动异常诊断（0.1.8，2026-12-10）
 
+- 0.1.9 根据真机报告修复 FolderStore.restoreSnapshots 的 CursorWindow 超大行：游标只读 rowid，复用 SQLiteStatement.simpleQueryForString 读取完整 JSON，不扩大窗口、不截断或丢弃快照。回归使用含中文/emoji 的 4 MB 快照，先验证受限窗口会报 SQLiteBlobTooBigException，再确认启动迁移、完整正文保留和幂等性。
+- 拖拽夹具源与目标仍是不同 APK/UID；源浮动 Activity 由目标显式启动并保留在同一任务，避免 ActivityRecordInputSink 阻断跨任务浮窗的穿透事件。不关闭系统触摸安全开关，也不扩大 URI 权限；这仍只验证接收端，不能替代 QQ 分屏/小窗真机验证。
 - ArchiveApplication 链接系统未捕获异常处理器，只在内部 filesDir 保存有界错误栈，不读配置、不自动上传；CrashReportActivity 使用平台视图，MainActivity 初始化图库前优先显示已有报告。复制与重试均由用户触发，重试只删除报告。
 - check-apk-upgrade.sh 仅在 qemu 模拟器上执行，校验证书、覆盖安装数据标记及正式包冷启动后卸载测试包；根权限仅用于写升级标记，随后恢复 adb 普通模式。创建标记目录时恢复应用 UID，避免根目录所有权影响启动。正式包检查先于 Debug 集成测试，不能以 Debug 成功代替 Release 启动验证。
 - 跨 UID 拖拽测试等待目标视图完成布局并使用可见区域坐标，记录合成源/目标坐标；测试 APK 及模拟器均不提供 Shizuku 服务。0.1.7 的拖拽测试曾只有 START/ENDED，无 DROP，尚不能写成接收验证已通过。
