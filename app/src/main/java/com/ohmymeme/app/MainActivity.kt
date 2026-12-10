@@ -993,7 +993,9 @@ class MainActivity : AppCompatActivity() {
                         }
                         executor.execute {
                             val db = MemeDb.get(this)
-                            val cid = db.createCollection(name)
+                            val cid = try { db.createCollection(name) } catch (e: Exception) {
+                                runOnUiThread { toast(e.message ?: getString(R.string.folder_failed)) }; return@execute
+                            }
                             ids.forEach { mid -> db.addToCollection(mid, cid) }
                             runOnUiThread {
                                 toast(getString(R.string.manage_added_to_collection, ids.size, name))
@@ -1199,7 +1201,9 @@ class MainActivity : AppCompatActivity() {
                 }
                 executor.execute {
                     val db = MemeDb.get(this)
-                    val cid = db.createCollection(name, parentId)
+                    val cid = try { db.createCollection(name, parentId) } catch (e: Exception) {
+                        runOnUiThread { toast(e.message ?: getString(R.string.folder_failed)) }; return@execute
+                    }
                     db.addToCollection(meme.id, cid)
                     runOnUiThread {
                         toast(getString(R.string.added_to_collection, name))
@@ -1582,7 +1586,9 @@ class MainActivity : AppCompatActivity() {
                         }
                         executor.execute {
                             val db = MemeDb.get(this)
-                            val cid = db.createCollection(name)
+                            val cid = try { db.createCollection(name) } catch (e: Exception) {
+                                runOnUiThread { toast(e.message ?: getString(R.string.folder_failed)) }; return@execute
+                            }
                             db.addToCollection(meme.id, cid)
                             runOnUiThread {
                                 toast(getString(R.string.added_to_collection, name))

@@ -8,6 +8,7 @@ import android.widget.ImageView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.Espresso.pressBack
+import androidx.test.espresso.Espresso.closeSoftKeyboard
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.matches
@@ -118,6 +119,7 @@ class MemeDetailsActivityTest {
         launch().use { scenario ->
             awaitReady(scenario, "原标题")
             scenario.onActivity { it.findViewById<EditText>(R.id.details_title).setText("未保存") }
+            closeSoftKeyboard()
             pressBack()
             onView(withText(R.string.details_unsaved_title)).check(matches(isDisplayed()))
             onView(withText(R.string.cancel)).perform(click())

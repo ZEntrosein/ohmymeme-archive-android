@@ -110,4 +110,15 @@ class FolderDbTest {
         } catch (_: IllegalArgumentException) { }
         assertEquals(before, MemeDetailsDraft.from(db.getMemeDetails(id)!!))
     }
+
+    @Test fun renamingImportedCategoryPreservesPhoneMembershipOnReimport() {
+        db.mergeMetadata(document(), "root", false, { _, _ -> true })
+        val id = db.getByHash("a".repeat(64))!!.id
+        val category = db.getMemeDetails(id)!!.categoryId!!
+        val root = db.folders(true).nodes().first { it.name == "角色" }.id
+        db.folders(true).rename(root, "手机角色")
+        db.mergeMetadata(document(), "root", false, { _, _ -> true })
+        assertEquals(category, db.getMemeDetails(id)!!.categoryId)
+        assertEquals("手机角色 / 爱丽丝", FolderTree(db.folders(true).nodes()).labels()[category])
+    }
 }

@@ -69,7 +69,7 @@ app/src/main/
     MemeImporter.kt     # SAF 批量导入（含 20MiB/2560px 上限，ImportOutcome/ImportResult）
     ShizukuBridge.kt    # Shizuku 权限三态 + 远程 shell 执行（newProcess 经反射，stderr 后台排空）
     QqCacheImporter.kt  # 手机QQ缓存扫描（收藏/聊天图片/表情候选根）+ 多选导入/SAF 转存
-    SidebarTreeAdapter.kt # 分组树侧栏适配器（CollectionEntry/CollectionNode/SidebarRow 平铺树）
+    SidebarTreeAdapter.kt # 分组树侧栏适配器（CollectionEntry/SidebarRow + FolderTree 完整层级）
     GifFrameDecoder.kt  # 自研最小 GIF 解码器（LZW/interlace/色板，与 Pillow 一致）
     GifEncoder.kt       # 自研最小 GIF 编码器（median cut 256 色 + LZW，与 GifFrameDecoder 严格对应）
     GifStego.kt         # STG3 隐写检测 + 7 模式解码 + encode 写入（FULL/LZMA/WebP 候选）+ 自研 PNG 编码
@@ -212,7 +212,7 @@ Android/data/com.zentrosein.ohmymeme.archive/
 
 ### 分组胶囊过滤（MainActivity.kt）
 - 顶栏标签行（`rv_tags`）点击标签过滤表情：多选叠加（`activeTags`，全含匹配 `memeIdsWithAllTags`），再次点击取消；选中态由 `ChipAdapter.activeItems` 控制（accent 色 + active 背景）
-- 分组/收藏/未分类过滤走左侧抽屉侧栏（`sidebar_panel` 包 `rv_sidebar`，`SidebarTreeAdapter`，`SidebarRow(entry,depth,expanded)` 平铺树，箭头展开收起、整行单选切换 `activeCollectionId`，默认收起），再次点击取消；**滑动手势**：收起时从 start 边（LTR 左缘 / RTL 右缘，≤16dp）向 end 边滑 ≥64dp 展开，展开时反向滑 ≥64dp 收起（均要求水平主导），`dispatchTouchEvent` 仅观察不拦截子视图，触发后给子视图补发 CANCEL 并吞掉 UP；**抽屉式开合**：`animateSidebar` 只做 `translationX` 位移 + `sidebar_scrim` 淡入（180ms，`PathInterpolator(0.2,0.8,0.2,1)`），不改布局尺寸，故覆盖网格而非常驻挤压；`sidebarOffset` 按比例记录位移，RTL 与动画中改宽度（旋转/分屏）自动按新宽度换算；换向前先清空 `sidebarAnimator` 再 cancel，防旧回调提前 finish；返回键先收抽屉（`OnBackPressedCallback`）
+- 分组/收藏/未分类过滤走左侧抽屉侧栏（`sidebar_panel` 包 `rv_sidebar`，`SidebarTreeAdapter`，`SidebarRow(entry,depth,expanded)` 平铺树，箭头展开收起、整行单选切换 `activeCollectionId`，默认收起），点击具体条目选中；**滑动手势**：收起时从 start 边（LTR 左缘 / RTL 右缘，≤16dp）向 end 边滑 ≥64dp 展开，展开时反向滑 ≥64dp 收起（均要求水平主导），`dispatchTouchEvent` 仅观察不拦截子视图，触发后给子视图补发 CANCEL 并吞掉 UP；**抽屉式开合**：`animateSidebar` 只做 `translationX` 位移 + `sidebar_scrim` 淡入（180ms，`PathInterpolator(0.2,0.8,0.2,1)`），不改布局尺寸，故覆盖网格而非常驻挤压；`sidebarOffset` 按比例记录位移，RTL 与动画中改宽度（旋转/分屏）自动按新宽度换算；换向前先清空 `sidebarAnimator` 再 cancel，防旧回调提前 finish；返回键先收抽屉（`OnBackPressedCallback`）
 - `ChipAdapter` 泛型化（TAG 用 `String`，COLLECTION 用 `CollectionEntry(id,name,count,hasChildren)`），分组胶囊带数量，label 显示 `名称 (count)`；有子分组时追加 `▼`
 - 系统分组：收藏夹 `-2`（`favoriteOnly`）、最近使用 `-3`（`getRecent`）、未分类 `-4`（`uncategorizedOnly`，受 `ConfigStore` 的 `show_uncategorized` 控制且仅在计数 > 0 时显示，对齐桌面端 `webui.py` 系统分组），与桌面端 `get_collections` 一致
 - 过滤与关键词叠加后走 `MemeDb.search(keyword, tags, collectionId, favoriteOnly, offset, limit)`；收藏夹走 `favoriteOnly`，最近使用走 `getRecent`，无过滤时 `getAll`。`collectionId != null` 时 ORDER BY 按 `meme_collections.sort_order`（子查询）排序，与桌面端分组内排序一致
@@ -237,11 +237,11 @@ Android/data/com.zentrosein.ohmymeme.archive/
   - 重命名走 `promptRenameCollection` → `MemeDb.renameCollection`
   - 删除走 `promptDeleteCollection`：先查父分组，`search(collectionId)` 取成员逐一 `addToCollection(parentId)` 移回上层（顶层分组成员直接脱离分组），再 `deleteCollection`；当前视图是该分组时切回父分组（无父则 null）
   - 清空最近使用走 `promptClearRecent` → `MemeDb.clearRecent`，若在最近使用视图则退出该视图
-- 表情长按菜单「加入小分组」→ `promptAddToSubgroup`：列出当前分组子分组 + 「新建小分组」，选中即 `addToCollection`；新建时走 `promptCreateSubcollectionFor`（同样受 1 层限制），对齐桌面端网格右键 `add-to-subgroup`
+- 表情长按菜单「加入小分组」→ `promptAddToSubgroup`：列出当前分组子分组 + 「新建小分组」，选中即 `addToCollection`；新建时走 `promptCreateSubcollectionFor`（支持完整层级路径），对齐桌面端网格右键 `add-to-subgroup`
 
 ### 从分组移除 / 空分组自动删除（MainActivity.kt）
 - 长按菜单「从分组移除」仅在查看具体分组（`activeCollectionId > 0`）时显示；从最近使用视图查看时显示「从最近使用中删除」
-- 移除逻辑对齐桌面端 webui：若是小分组（`parentId != 0`）移回上层分组；移除后该分组计数为 0 则自动 `deleteCollection`，并把当前视图切回上层（无上层则 null）
+- 从分组移除仅删除该关系，保留其余归属、子级和空分组，不再自动删空组或隐式加入父组
 - 取消收藏/移出最近使用后，若对应系统分组（收藏夹/最近使用）计数归零，自动退出该视图
 
 ### 拖拽排序（MainActivity.kt）
@@ -375,7 +375,7 @@ Android/data/com.zentrosein.ohmymeme.archive/
 - 同步进度/完成弹窗：`quickSync` 走独立 `syncExecutor`（不占共享 executor，避免大文件同步卡 UI）；按 `show_upload_progress`/`show_download_progress` 显示 `dialog_sync_progress`（进度条/百分比/速度/当前文件/「后台运行」按钮），`show_upload_done`/`show_download_done` 控制 `dialog_sync_done` 完成弹窗；后台运行后仅 Toast 摘要；进度对话框抽为共享组件 `SyncProgressUi.kt`（`SyncProgressDialog.show(activity, title)`/`progress`/`dismiss()`/`showDone()`，字节制百分比封顶 99、未知总量回退文件数），主界面 `quickSync`、设置页云端同步（`runCloudSync`）与局域网传输（`lanOp`/`configOp`/`runKeyOp`）共用；LAN 进度对话框不接 `show_*_progress` 开关（总是显示）
 - 修改存储位置：设置页 `ACTION_OPEN_DOCUMENT_TREE` 选新目录，`persistDataTree` 校验后询问是否转移；`StorageMigrator` 支持默认外部↔内部存储迁移（迁移后 setResult(RESULT_OK) 并重建 .nomedia，SAF 模式禁用）
 - 隐写 GIF 解码导入（STG3 检测 + 7 种模式还原，fixture 单测逐字节对齐 Pillow）
-- 小分组（子分组）创建与顶栏嵌套胶囊展示（1 层限制，长按分组胶囊新建 + 「加入小分组」）
+- 小分组（子分组）创建与顶栏嵌套胶囊展示（完整层级，侧栏加号/长按新建 + 「加入小分组」）
 - 分组管理：长按分组胶囊重命名/删除（成员移回上层），最近使用分组「清空最近使用」
 - 标签系统：`promptEditTags` 对话框搜索/点选/回车新建标签，`setMemeTags` 孤儿标签清理；标签行多选叠加过滤（`memeIdsWithAllTags`），对齐桌面端 TagEditor + App.vue 标签栏
 - 整理模式（多选批量操作）：顶栏整理图标进入，点击卡片勾选 + 底部操作栏「已选 n 项 / 全选 / 取消 / 批量删除 / 加入分组 / 打标签」（批量打标签为追加模式，单张仍覆盖），`MemeDb.deleteMemes` 单事务批量删 + 物理文件与缩略图清理；整理模式下拖拽 handle 始终可见可拖拽，tap=选中/handle=排序共存
@@ -392,7 +392,7 @@ Android/data/com.zentrosein.ohmymeme.archive/
 - UI 视觉对齐桌面端 `style.css`：slate 色板、卡片 2dp 描边、按钮/input 4dp、弹窗 12dp 圆角描边（`AlertDialog.OhMyMeme` 用 `android:windowBackground=@drawable/bg_dialog` 提供窗口圆角背景，`android:background` 不作用于窗口会露系统白角；按钮色走 `android:buttonBar*Style`（框架 AlertController 只认 android: 前缀）+ 兼容无前缀 appcompat 版本，标题 `android:windowTitleStyle` 17sp 加粗单行省略）、弹出菜单 8dp、状态栏+导航栏固定 `bg`、空状态插画+导入按钮、主按钮 `#1D4ED8`
 - 接收分享/打开导入：MainActivity 经 `IncomingImages` 提取 VIEW/SEND/SEND_MULTIPLE 的本地 URI，`doImport` 校验后导入；入口与限制见上方“导入”小节。
 - 局域网互联：设置页「局域网互联」区块连接电脑端 `lan.py`，支持扫描发现/配对（发送设备信息待电脑端确认）/IP:端口 直连/拉取/上传/配置双向同步（弹窗确认）/密钥同步（电脑端 `allow_secret_config` 开关开启时动态显示，弹窗警告后同步）；拉取后同步分组（递归子集合）+ 标签
-- 「未分类」分组：顶栏胶囊显示未加入任何分组的表情（虚拟分组 `-4`，`MemeDb.search`/`count` 的 `uncategorizedOnly` 参数对应桌面端 `uncategorized_only`），计数 > 0 才显示、清零自动隐藏并退出视图；负数 id 使拖拽排序/长按分组菜单自动禁用；`CloudSync` 清单仅遍历真实 `collections` 表不受影响；设置页「显示『未分类』分组」开关（`show_uncategorized`，默认开，对齐桌面端 `config.py`/`settings.html`）
+- 「未分组」为分组栏虚拟入口 -4，保留 show_uncategorized 设置；开启后即使数量为零也显示。「未分类」为类别栏虚拟入口 -1，按 memes.category_id 为空筛选，两者不可混用。
 - 控制中心快捷按钮：`QuickTileService`（`TileService`，manifest 声明 `BIND_QUICK_SETTINGS_TILE` + `quick_settings_tile.xml` 磁贴图标 `ic_qs_tile`），`onClick` 打开 MainActivity（锁屏先 `unlockAndRun`）；设置页「快捷开关」区块 + 「添加到控制中心」按钮弹添加指引（系统磁贴需用户在快捷设置编辑面板手动添加）
 - 长按拖拽发送（相册式）：`MemeGridAdapter` 长按卡片直接回调 `onDragStart` → `MainActivity.startGlobalDrag`：`materializeDragFile`（SAF 先 `stor.copyTo(cacheDir)` 物化，统一临时文件路径）→ `FileProvider.getUriForFile` → `ClipData.newUri` → `itemView.startDragAndDrop(DRAG_FLAG_GLOBAL or DRAG_FLAG_GLOBAL_URI_READ)` 跨应用拖入微信/QQ，同时 `recordUse`；`ACTION_DRAG_ENDED` 且未被接收（`!e.result`）时回调 `onDragFailed` 弹原右键菜单兜底；卡片右上角 `btn_meme_menu`（「⋯」）点击回调 `onMenuClick` 打开 `showMemeMenu`；鸿蒙/Huawei 上悬浮窗无法发起全局拖拽，必须由 Activity 内视图发起；跨应用拖拽需真机验证（接收方是否支持图片拖放，失败有菜单兜底）
 - 云端直接使用（`cloud_direct`，默认开）：`MainActivity.startCloudDirect` 先用清单缓存合并渲染云行，后台刷新清单并预取/补传缩略图；点击云卡片 `downloadCloudMeme` 校验后入库并补标签/分组/收藏，经 `wipeDownloadingMask` 退场后刷新并自动分享

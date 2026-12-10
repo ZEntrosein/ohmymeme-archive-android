@@ -2,6 +2,7 @@
 package com.ohmymeme.app
 
 import android.content.Context
+import android.view.WindowManager
 import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -27,7 +28,9 @@ object FolderPicker {
         search.doAfterTextChanged { render() }
         list.setOnItemClickListener { _, _, index, _ -> picked = filtered[index].first }
         render()
-        AlertDialog.Builder(context).setTitle(R.string.category_choose).setView(box)
-            .setPositiveButton(R.string.ok) { _, _ -> onPick(picked) }.setNegativeButton(R.string.cancel, null).show()
+        val dialog = AlertDialog.Builder(context).setTitle(R.string.category_choose).setView(box)
+            .setPositiveButton(R.string.ok) { _, _ -> onPick(picked) }.setNegativeButton(R.string.cancel, null).create()
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
+        dialog.show()
     }
 }

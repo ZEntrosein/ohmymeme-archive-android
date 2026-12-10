@@ -54,7 +54,7 @@ class FolderStore(private val db: SQLiteDatabase, val categories: Boolean) {
         name.none { it < ' ' || it in "/\\:*?\"<>|" }
 
     private fun sibling(name: String, parent: Long?): Long? = db.rawQuery(
-        "SELECT id FROM $table WHERE name=? COLLATE NOCASE AND COALESCE(parent_id,0)=?",
+        "SELECT id FROM $table WHERE name=? COLLATE NOCASE AND COALESCE(parent_id,0)=CAST(? AS INTEGER)",
         arrayOf(name, (parent ?: 0L).toString())).use { if (it.moveToFirst()) it.getLong(0) else null }
 
     fun rename(id: Long, name: String) {
@@ -62,7 +62,13 @@ class FolderStore(private val db: SQLiteDatabase, val categories: Boolean) {
         require(validName(clean)) { "请输入一个有效名称（重命名不使用 /）" }
         val node = nodes().firstOrNull { it.id == id } ?: error("该项目已被删除")
         require(sibling(clean, node.parentId).let { it == null || it == id }) { "同级已有这个名称" }
-        db.execSQL("UPDATE $table SET name=? WHERE id=?", arrayOf(clean, id))
+        db.beginTransaction()
+        try {
+            if (categories) db.execSQL("INSERT OR IGNORE INTO archive_category_edits(meme_id) SELECT id FROM memes WHERE category_id IN " +
+                "(WITH RECURSIVE tree(id) AS (SELECT CAST(? AS INTEGER) UNION SELECT c.id FROM categories c JOIN tree t ON c.parent_id=t.id) SELECT id FROM tree)", arrayOf(id))
+            db.execSQL("UPDATE $table SET name=? WHERE id=?", arrayOf(clean, id))
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
     }
 
     fun category(memeId: Long): Long? = db.rawQuery("SELECT category_id FROM memes WHERE id=?", arrayOf(memeId.toString()))
