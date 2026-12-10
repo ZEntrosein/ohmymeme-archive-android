@@ -889,6 +889,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateManageBar() {
+        findViewById<ImageView>(R.id.btn_sort_mode).setColorFilter(getColor(if (manageMode) R.color.accent else R.color.muted))
         val bar = findViewById<View>(R.id.manage_bar)
         if (!manageMode) {
             bar.visibility = View.GONE
